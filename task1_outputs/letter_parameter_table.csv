@@ -1,0 +1,27 @@
+letter,parameters
+a,mass_i
+b,"mass_i, rlts_e, rlts_i"
+c,"mass_i, rlts_e, rlts_i"
+d,"mass_i, rlts_e, rlts_i"
+e,"mass_i, rlns_e, rlns_i"
+f,"mass_i, rlns_e, rlns_i"
+g,Q_PRIME_LOC
+h,Q_PRIME_LOC
+i,Q_PRIME_LOC
+j,"XNUE, mass_i"
+k,XNUE
+l,taus_i
+m,taus_i
+n,"Q_LOC, Q_PRIME_LOC"
+o,"Q_LOC, Q_PRIME_LOC"
+p,KAPPA_LOC
+q,KAPPA_LOC
+r,KAPPA_LOC
+s,DRMAJDX_LOC
+t,DRMAJDX_LOC
+u,DRMAJDX_LOC
+v,"Q_PRIME_LOC, RMIN_LOC"
+w,"Q_PRIME_LOC, RMIN_LOC"
+x,"XNUE, mass_i, rlns_e, rlns_i"
+y,"XNUE, mass_i, rlns_e, rlns_i"
+z,"XNUE, rlns_e, rlns_i"
