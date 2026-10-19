@@ -1,0 +1,49 @@
+{
+  "features": [
+    "log10_XNUE",
+    "RMIN_LOC",
+    "DRMAJDX_LOC",
+    "KAPPA_LOC",
+    "Q_LOC",
+    "SHEAR",
+    "RLTS_1",
+    "RLNS_1",
+    "MASS_2",
+    "TAUS_2",
+    "RLTS_2"
+  ],
+  "dropped": {
+    "MASS_1": [
+      "constant",
+      "0.0002724486"
+    ],
+    "TAUS_1": [
+      "constant",
+      "1.0"
+    ],
+    "AS_1": [
+      "constant",
+      "1.0"
+    ],
+    "AS_2": [
+      "constant",
+      "1.0"
+    ],
+    "RLNS_2": [
+      "duplicate",
+      "RLNS_1"
+    ]
+  },
+  "n_train": 3497,
+  "n_val": 749,
+  "n_test": 750,
+  "best_poly": {
+    "degree": 3,
+    "alpha": 1.0
+  },
+  "best_mlp": {
+    "hidden": "(64, 64, 64)",
+    "alpha": "0.01",
+    "activation": "tanh"
+  }
+}
