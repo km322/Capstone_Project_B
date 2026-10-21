@@ -1,6 +1,6 @@
 # Capstone Project B: Learning the Saturation Rule
 
-DSC 180A capstone, project 1B. This is a first-day skeleton and will grow as the quarter goes on.
+DSC 180A capstone, project 1B.
 
 ## What the project is about
 
@@ -39,26 +39,45 @@ data/SAT3_dataset/
 
 Case names are `<letter>_<isotope>`. The letter is one point in a parameter scan around a reference case; the isotope is the main ion species: H, D, or T.
 
+Task 2 also uses `scan_db.tar` from the course Google Drive: 5000 TGLF runs that start from the same reference case but change every input at random. Unpack it into `data/`:
+
+```bash
+cd data
+tar -xf scan_db.tar
+```
+
+This gives `data/scan_db/data/r0001 .. r5000/tglf_sat2/` (same two files as SAT3) and `data/scan_db/samples.csv` (the random values drawn for each case).
+
 `data/` is listed in `.gitignore`, so the dataset is never committed. Do not edit the raw files; work on copies.
 
 ## Repository layout
 
+Work is grouped by task, then by person.
+
 ```
 README.md
-notebooks/introduction_to_data.ipynb   Task 1 notebook (section headers only for now)
+requirements.txt
 data/                                  raw data (gitignored)
+task1/                                 Task 1: build and explore the SAT3 table
+  ketan/introduction_to_data.ipynb       notebook, writes sat3_tglf_table.csv
+  jaden/task1_sat3_database.ipynb        notebook, with outputs/ and jaden_sat3_tglf_table.csv
+task2/                                 Task 2: surrogate models for the 5000-case scan
+  ketan/task2_vae_surrogate.ipynb        VAE surrogate, writes scan_db_tglf_table.csv
+  jay/                                   Jay's Tasks 1 and 2: TGLF_tasks_1_2.ipynb, scripts, plots/, results/
 ```
 
 ## Setup
 
-Python 3 with numpy, pandas, matplotlib, and jupyter:
+Python 3.12 and the packages in `requirements.txt`:
 
 ```bash
-pip install numpy pandas matplotlib jupyter
-jupyter lab notebooks/introduction_to_data.ipynb
+pip install -r requirements.txt
+jupyter lab
 ```
 
-## Task 1 (current)
+The `ketan/` notebooks read the data from `../../data/`, so open them from their own folder. Jaden's and Jay's files are kept exactly as they wrote them, so their paths are still the original ones.
+
+## Task 1
 
 Build one table with one row per case: TGLF inputs from `input.tglf.gen` and TGLF fluxes from `out.tglf.gbflux`, then explore it. Deliverables:
 
@@ -66,7 +85,14 @@ Build one table with one row per case: TGLF inputs from `input.tglf.gen` and TGL
 - a loading script or notebook
 - a table of which parameter each letter changes, summary plots, and a short paragraph on what surprised us
 
+## Task 2
+
+Build a surrogate that predicts the TGLF fluxes Q_i, Q_e and Gamma_e from the plasma inputs of `scan_db`, compare it with simple baselines (mean and linear regression), report accuracy, speed and a learning curve, and test it on the 43 SAT3 cases. `task2/ketan/` uses a variational autoencoder; `task2/jay/` uses a multilayer perceptron.
+
 ## References
 
 - H. G. Dudding et al., SAT3 CGYRO dataset, Zenodo record 14505760 (2024). https://zenodo.org/records/14505760
 - H. G. Dudding et al., "A new quasilinear saturation rule for tokamak turbulence with application to the isotope scaling of transport," Nuclear Fusion 62, 096005 (2022). https://doi.org/10.1088/1741-4326/ac7a4d
+- O. Meneghini et al., "Self-consistent core-pedestal transport simulations with neural network accelerated models," Nuclear Fusion 57, 086034 (2017). https://doi.org/10.1088/1741-4326/aa7776
+- K. L. van de Plassche et al., "Fast modeling of turbulent transport in fusion plasmas using neural networks," Physics of Plasmas 27, 022310 (2020). https://doi.org/10.1063/1.5134126
+- Y. Cao et al., "TGLF-WINN: data-efficient deep learning surrogate for turbulent transport modeling in fusion," Nuclear Fusion 66, 076031 (2026). https://doi.org/10.1088/1741-4326/ae72a6
