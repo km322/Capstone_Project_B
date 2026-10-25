@@ -1,0 +1,6 @@
+model,settings,target_mode,validation_NRMSE,fit_seconds
+MLP,"layers=(64, 64),alpha=0.001",log1p,0.1890771966900956,1.6625230419886066
+XGBoost,"depth=5,trees=500",log1p,0.34779381913153745,0.7784101660072338
+Random Forest,"depth=None,leaf=2",raw,0.48005495264437253,1.2833239169995068
+Linear,ordinary_least_squares,log1p,0.5293702948795023,0.003944541997043416
+Mean,mean,raw,0.9370557149855805,0.0007160419918363914

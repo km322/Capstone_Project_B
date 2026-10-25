@@ -1,0 +1,76 @@
+{
+  "seed": 42,
+  "data_file": "task2/jaden/scan_db_tglf_table.csv",
+  "usable_cases": 4996,
+  "split_sizes": {
+    "train": 3497,
+    "test": 750,
+    "validation": 749
+  },
+  "features": [
+    "RLTS_e",
+    "RLTS_i",
+    "RLNS_e",
+    "TAUS_i",
+    "Q_LOC",
+    "KAPPA_LOC",
+    "DRMAJDX_LOC",
+    "RMIN_LOC",
+    "MASS_i",
+    "log10_XNUE",
+    "SHEAR"
+  ],
+  "dropped_features": {
+    "RLNS_i": "duplicate of RLNS_e"
+  },
+  "selected_surrogate": "MLP",
+  "selected_settings": {
+    "Mean": {
+      "model": "Mean",
+      "settings": "mean",
+      "target_mode": "raw",
+      "validation_NRMSE": 0.9370557149855805,
+      "fit_seconds": 0.0007160419918363914
+    },
+    "Linear": {
+      "model": "Linear",
+      "settings": "ordinary_least_squares",
+      "target_mode": "log1p",
+      "validation_NRMSE": 0.5293702948795023,
+      "fit_seconds": 0.003944541997043416
+    },
+    "Random Forest": {
+      "model": "Random Forest",
+      "settings": "depth=None,leaf=2",
+      "target_mode": "raw",
+      "validation_NRMSE": 0.48005495264437253,
+      "fit_seconds": 1.2833239169995068
+    },
+    "XGBoost": {
+      "model": "XGBoost",
+      "settings": "depth=5,trees=500",
+      "target_mode": "log1p",
+      "validation_NRMSE": 0.34779381913153745,
+      "fit_seconds": 0.7784101660072338
+    },
+    "MLP": {
+      "model": "MLP",
+      "settings": "layers=(64, 64),alpha=0.001",
+      "target_mode": "log1p",
+      "validation_NRMSE": 0.1890771966900956,
+      "fit_seconds": 1.6625230419886066
+    }
+  },
+  "validation_criterion": "mean original-unit RMSE / training target standard deviation",
+  "tglf_seconds_per_case": 1.0,
+  "tglf_reference": "illustrative: 1 second per case, not measured",
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "matplotlib": "3.10.6",
+    "scikit-learn": "1.7.2",
+    "xgboost": "3.4.1"
+  },
+  "platform": "macOS-15.6-arm64-arm-64bit-Mach-O",
+  "python": "3.13.9"
+}
