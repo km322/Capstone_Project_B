@@ -1,0 +1,38 @@
+30-model TGLF surrogate benchmark
+Selection: validation mean normalized RMSE; test data held out until top-five selection.
+Data: 4996 usable rows; split train/validation/test = 3497/749/750; seed=42.
+Distinct model approaches attempted: 30; successful: 30; failed: 0.
+
+Top five by validation normalized RMSE:
+1. 28 MLP Tanh — validation NRMSE 0.2092
+   Q_i: test RMSE 19.2862, R² 0.9537
+   Q_e: test RMSE 15.4667, R² 0.9385
+   Gamma_e: test RMSE 4.8603, R² 0.9545
+2. 29 MLP ReLU — validation NRMSE 0.2422
+   Q_i: test RMSE 18.8646, R² 0.9557
+   Q_e: test RMSE 15.8061, R² 0.9357
+   Gamma_e: test RMSE 5.0163, R² 0.9515
+3. 18 Gaussian Process — validation NRMSE 0.2685
+   Q_i: test RMSE 23.1474, R² 0.9333
+   Q_e: test RMSE 18.6306, R² 0.9107
+   Gamma_e: test RMSE 5.8929, R² 0.9331
+4. 16 Nu Support Vector Regression — validation NRMSE 0.2836
+   Q_i: test RMSE 24.2611, R² 0.9267
+   Q_e: test RMSE 18.3142, R² 0.9137
+   Gamma_e: test RMSE 5.8117, R² 0.9349
+5. 14 SVR RBF — validation NRMSE 0.2989
+   Q_i: test RMSE 24.8244, R² 0.9233
+   Q_e: test RMSE 19.2793, R² 0.9044
+   Gamma_e: test RMSE 6.2247, R² 0.9254
+
+Baseline test RMSE / R²:
+Mean baseline, Q_i: 89.6431 / -0.0004
+Mean baseline, Q_e: 62.4136 / -0.0019
+Mean baseline, Gamma_e: 22.8115 / -0.0022
+Linear regression, Q_i: 60.8225 / 0.5395
+Linear regression, Q_e: 41.4019 / 0.5592
+Linear regression, Gamma_e: 15.5432 / 0.5347
+
+Full validation ranking: validation_ranking.csv
+Top-five held-out metrics: top5_test_metrics.csv
+Baseline held-out metrics: baseline_test_metrics.csv
