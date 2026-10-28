@@ -48,6 +48,16 @@ tar -xf scan_db.tar
 
 This gives `data/scan_db/data/r0001 .. r5000/tglf_sat2/` (same two files as SAT3) and `data/scan_db/samples.csv` (the random values drawn for each case).
 
+Task 3 also uses `scan_db_outside.tar.gz` and `data_d3d.tar.gz` from the course Google Drive. Unpack both into `data/`:
+
+```bash
+cd data
+tar -xzf scan_db_outside.tar.gz
+tar -xzf data_d3d.tar.gz
+```
+
+This gives `data/scan_db_outside/ood_<input>/data/r01 .. r30/tglf_sat2/` (9 sets of 30 cases, each with one input outside the scan_db range), `data/data_d3d/d3d_db/tglf_sat2/` (a DIII-D reference case) and `data/data_d3d/d3d_uq/` (300 TGLF runs within that case's input error bars, plus `samples.csv`).
+
 `data/` is listed in `.gitignore`, so the dataset is never committed. Do not edit the raw files; work on copies.
 
 ## Repository layout
@@ -64,6 +74,8 @@ task1/                                 Task 1: build and explore the SAT3 table
 task2/                                 Task 2: surrogate models for the 5000-case scan
   ketan/task2_vae_surrogate.ipynb        VAE surrogate, writes scan_db_tglf_table.csv
   jay/                                   Jay's Tasks 1 and 2: TGLF_tasks_1_2.ipynb, scripts, plots/, results/
+task3/                                 Task 3: uncertainty for the surrogate
+  ketan/task3_uncertainty.ipynb          ensemble of Task 2 VAEs with calibrated 90% error bars
 ```
 
 ## Setup
@@ -88,6 +100,10 @@ Build one table with one row per case: TGLF inputs from `input.tglf.gen` and TGL
 ## Task 2
 
 Build a surrogate that predicts the TGLF fluxes Q_i, Q_e and Gamma_e from the plasma inputs of `scan_db`, compare it with simple baselines (mean and linear regression), report accuracy, speed and a learning curve, and test it on the 43 SAT3 cases. `task2/ketan/` uses a variational autoencoder; `task2/jay/` uses a multilayer perceptron.
+
+## Task 3
+
+Give the Task 2 surrogate an error bar for every prediction, check on the test set that the 90% intervals hold 90% of TGLF values, test it on `scan_db_outside` (inputs beyond the training ranges), and propagate the input error bars of a DIII-D case through the surrogate (forward UQ), comparing with 300 TGLF runs. `task3/ketan/` trains 10 copies of the Task 2 VAE and scales their spread on the validation set. Its last section lists 17 TGLF runs (by case number) that break the trend while their neighbours follow it, for a physicist to check. It reads `task2/ketan/scan_db_tglf_table.csv`, so run the Task 2 notebook first.
 
 ## References
 
