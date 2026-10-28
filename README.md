@@ -75,7 +75,8 @@ task2/                                 Task 2: surrogate models for the 5000-cas
   ketan/task2_vae_surrogate.ipynb        VAE surrogate, writes scan_db_tglf_table.csv
   jay/                                   Jay's Tasks 1 and 2: TGLF_tasks_1_2.ipynb, scripts, plots/, results/
 task3/                                 Task 3: uncertainty for the surrogate
-  ketan/task3_uncertainty.ipynb          ensemble of Task 2 VAEs with calibrated 90% error bars
+  ketan/task3_uncertainty.ipynb          ensemble of conditional VAEs with calibrated 90% error bars
+  ketan/investigations/vae_vs_cvae.ipynb additional investigation: Task 2 VAE vs conditional VAE
 ```
 
 ## Setup
@@ -103,7 +104,7 @@ Build a surrogate that predicts the TGLF fluxes Q_i, Q_e and Gamma_e from the pl
 
 ## Task 3
 
-Give the Task 2 surrogate an error bar for every prediction, check on the test set that the 90% intervals hold 90% of TGLF values, test it on `scan_db_outside` (inputs beyond the training ranges), and propagate the input error bars of a DIII-D case through the surrogate (forward UQ), comparing with 300 TGLF runs. `task3/ketan/` trains 10 copies of the Task 2 VAE and scales their spread on the validation set. Its last section lists 17 TGLF runs (by case number) that break the trend while their neighbours follow it, for a physicist to check. It reads `task2/ketan/scan_db_tglf_table.csv`, so run the Task 2 notebook first.
+Give the Task 2 surrogate an error bar for every prediction, check on the test set that the 90% intervals hold 90% of TGLF values, test it on `scan_db_outside` (inputs beyond the training ranges), and propagate the input error bars of a DIII-D case through the surrogate (forward UQ), comparing with 300 TGLF runs. `task3/ketan/` trains 10 conditional VAEs (CVAEs) and scales their combined spread on the validation set; `task3/ketan/investigations/vae_vs_cvae.ipynb` explains why it uses CVAEs instead of the Task 2 VAE, and where the VAE ensemble is still better. Its last section lists 13 TGLF runs (by case number) that break the trend while their neighbours follow it, for a physicist to check. It reads `task2/ketan/scan_db_tglf_table.csv`, so run the Task 2 notebook first.
 
 ## References
 
