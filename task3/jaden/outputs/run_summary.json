@@ -1,0 +1,26 @@
+{
+  "seed": 42,
+  "ensemble_seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51
+  ],
+  "model": "MLPRegressor (64,64), tanh, alpha=0.001; log1p heat flux; scaled inputs/targets",
+  "split_sizes": {
+    "train": 3497,
+    "validation": 749,
+    "test": 750
+  },
+  "interval_method": "per-target validation 90th percentile absolute residual divided by ensemble standard deviation",
+  "uq_samples": 10000,
+  "uq_evaluation_seconds": 0.09432229201775044,
+  "ensemble_fit_seconds": 35.8965029999963,
+  "output_dir": "/Users/jadengoelkel/ucsd/dsc180/Capstone_Project_B/task3/jaden/outputs"
+}
