@@ -1,0 +1,26 @@
+\footnotesize
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{Time per case ($\mu$s)} & \multicolumn{2}{c}{Speed-up vs TGLF} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+Author & Model & Batched & Single & Batched & Single \\
+\midrule
+TGLF & TGLF-SAT2 (median of 43 runs) & \multicolumn{2}{c}{302{,}519} & 1 & 1 \\
+\addlinespace
+Ketan & Linear (arcsinh) & 0.8590 & 564.5 & 352{,}000 & 536 \\
+ & VAE & 1.6438 & 640.4 & 184{,}000 & 472 \\
+ & CVAE ensemble (10), means only$^\ast$ & $6$ & n/a & ${\approx}50{,}000$ & n/a \\
+\addlinespace
+Jaden & Linear (log1p) & 0.4352 & 285.4 & 695{,}000 & 1{,}060 \\
+ & Random forest & 18.26 & 13{,}461 & 16{,}600 & 22.5 \\
+ & XGBoost & 5.3384 & 767.9 & 56{,}700 & 394 \\
+ & MLP & 0.9615 & 293.7 & 315{,}000 & 1{,}030 \\
+ & MLP ensemble (10)$^\ast$ & 9.4322 & n/a & 32{,}100 & n/a \\
+\addlinespace
+Jay & Linear (log10) & 0.7475 & 377.7 & 405{,}000 & 801 \\
+ & Polynomial (deg.\ 3) & 2.2460 & 529.3 & 135{,}000 & 572 \\
+ & MLP & 1.9428 & 548.6 & 156{,}000 & 551 \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\scriptsize\raggedright Batched: one call on 750 test cases (Ketan: mean of 100 repeats; Jaden: median of 10; Jay: one call). Single: one case per call (Ketan: mean of 500; Jaden: median of 30; Jay: median of 200). n/a: not measured. Each author timed on their own machine, so rows from different authors are comparable only roughly. TGLF: median wall time per run of the 43 SAT3 TGLF runs from file timestamps (0.3025 s; range 0.240 to 0.334 s). Speed-ups are TGLF time divided by model time, to 3 significant figures. \\ $^\ast$Ensembles: timed on 10{,}000 DIII-D-like input draws through all 10 members, not on the 750-case batch; total time divided by draws (Ketan: 0.06 s printed to 2 decimals, including drawing the inputs, so 1 significant figure; Jaden: 0.0943 s). Ketan's time covers the ensemble means only, not the 200 prior samples per model that his calibrated error bars need, so it is a lower bound on the cost of an error bar.}

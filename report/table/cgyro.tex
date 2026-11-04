@@ -1,0 +1,15 @@
+\footnotesize
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{TGLF-SAT2 vs nonlinear CGYRO (this work)} & \multicolumn{2}{c}{Dudding et al.\ (2022)} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-7}
+ & Median & RMS $\log_{10}$ & Mean abs. & TGLF below & CGYRO- & CGYRO- \\
+Flux & ratio & ratio & rel.\ error & CGYRO & SAT3 & SAT1$^\ast$ \\
+\midrule
+$Q_i$ & $0.900$ & $0.110$ & $19.0\%$ & $31/43$ & $17.5\%$ & $27.6\%$ \\
+$Q_e$ & $0.784$ & $0.141$ & $24.8\%$ & $37/43$ & $19.3\%$ & $31.5\%$ \\
+$\Gamma_e$ & $0.563$$^\dagger$ & $0.322$$^\dagger$ & $46.1\%$ & $38/43$ & $24.5\%$ & $48.3\%$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\scriptsize\raggedright The 43 SAT3 cases. Ratio $=$ TGLF/CGYRO. CGYRO fluxes are time averages over $t\ge0.16\,\tau$ of the nonlinear runs. Mean abs.\ rel.\ error $=\frac{1}{N}\sum|\text{model}-\text{CGYRO}|/\text{CGYRO}$, Dudding et al.\ eqs.\ 43 and 44. TGLF below CGYRO: number of cases with the TGLF flux under the CGYRO flux. Dudding et al.\ columns: the paper's mean abs.\ rel.\ error for the same 43 cases. \\ $^\dagger$Over the 41 cases with TGLF $\Gamma_e>0$; TGLF gives $\Gamma_e<0$ in the other 2, where CGYRO is positive. \\ Published values are for reference only and are not like-for-like: SAT3 was fitted to this same database (in-sample) and both published models use linear CGYRO, not TGLF, as their linear input; SAT1$^\ast$ is SAT1 rescaled by a fitted constant.}

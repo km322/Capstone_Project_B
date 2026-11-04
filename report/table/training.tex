@@ -1,0 +1,20 @@
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l>{\raggedright}p{0.62in}>{\raggedright}p{1.1in}>{\raggedright}p{0.8in}>{\raggedright}p{1.1in}>{\raggedright}p{1.1in}>{\raggedleft}p{0.42in}c@{}}
+\toprule
+Author & Model & Architecture & Targets & Training & Selection & Fit & Verified\tabularnewline
+\midrule
+Ketan & VAE & Encoder and decoder 3$\times$64 SiLU, latent 8 & $\sinh^{-1}$ all, standardized & $\beta=0.001$; Adam $10^{-3}$, batch 64, patience 50; best epoch 134 & Best of 36 (width, depth, latent, $\beta$); val.\ RMSE 0.1855 & 13.6 s & Yes \tabularnewline
+ & CVAE ensemble & Prior, posterior, decoder 3$\times$128 SiLU, latent 8; 10 seeds & $\sinh^{-1}$ all, standardized & $\beta=0.03$; Adam $10^{-3}$, batch 64, patience 50; $k$ from validation & Best of 16 (width, latent, $\beta$); 3-seed val.\ RMSE 0.167 & 137 s (10) & Yes \tabularnewline
+\addlinespace
+Jaden & MLP & (64, 64) tanh & $\log(1+Q)$, raw $\Gamma_e$, standardized & $\alpha=0.001$; early stop 15\%, patience 30, max 500 iter. & Best of 15 (5 families, raw or log); val.\ NRMSE 0.1891 & 1.66 s & Yes \tabularnewline
+ & MLP ensemble & (64, 64) tanh; 10 seeds (42 to 51) & $\log(1+Q)$, raw $\Gamma_e$, standardized & As MLP; multiplier $c$ from validation & Same setting as MLP & 35.90 s (10) & Yes \tabularnewline
+ & Benchmark top 3 & (96, 64) tanh, $\alpha=0.003$; (128, 64, 32) ReLU, $\alpha=0.01$; GP (const.$\times$RBF $+$ white) & Raw all, standardized & Early stop, patience 25, max 450 iter.\ (MLPs) & Ranks 1 to 3 of 30; val.\ NRMSE 0.2092, 0.2422, 0.2685 & 1.17, 1.07, 25.7 s & Yes \tabularnewline
+\addlinespace
+Jay & MLP & (64, 64, 64) tanh & $\log_{10} Q$, raw $\Gamma_e$, standardized & $\alpha=0.01$; Adam $10^{-3}$; early stop 10\%, patience 50, max 3000 iter. & Best of 12 (layers, $\alpha$, activation); val.\ mean $R^2$ 0.9528 & 2.90 s & Yes \tabularnewline
+ & Polynomial & Degree 3 features $+$ ridge & $\log_{10} Q$, raw $\Gamma_e$ & $\alpha=1.0$ & Best of 6 (degree, $\alpha$); val.\ mean $R^2$ 0.9109 & n/a & Yes \tabularnewline
+ & GP (Task 3) & Const.$\times$RBF (one length per input) $+$ white; one GP per flux & $\log_{10} Q$, raw $\Gamma_e$ & normalize\_y, 1 optimizer restart; $\pm1.645\sigma$ & Trained on 800 of the training cases (2000 in the script default) & n/a & No \tabularnewline
+\bottomrule
+\end{tabular*}
+\par\smallskip
+\parbox{\linewidth}{\scriptsize\raggedright Verified: settings and selection scores read from saved outputs (notebook printouts, CSV, JSON). Jay's GP notebook has no saved outputs; its settings come from code and are unverified. Fit: wall time to train the chosen model (ensembles: all 10 members), on each author's own CPU. All models take the same 11 inputs and use a 70/15/15 split. n/a: not recorded.}

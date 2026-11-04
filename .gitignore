@@ -2,3 +2,25 @@ data/
 .DS_Store
 .ipynb_checkpoints/
 task2.pdf
+.claude/
+__pycache__/
+*.pyc
+.venv/
+
+# outputs written by teammates' scripts outside their committed folders
+nb_figures/
+results_task3/
+task1_outputs/
+
+# LaTeX build files (report/)
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.log
+report/*.out
+report/*.synctex.gz
+report/*.toc
+report/*.xdv
+report/*.thm

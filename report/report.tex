@@ -1,0 +1,382 @@
+% !TEX TS-program = xelatex
+% !BIB TS-program = bibtex
+\documentclass[12pt,letterpaper]{article}
+\usepackage{style/dsc180reportstyle} % import dsc180reportstyle.sty
+
+\newcommand{\shat}{\text{\itshape\^{s}}}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\authorbox}[2]{\makebox[0.3\textwidth]{#1} \\ \makebox[0.3\textwidth]{#2}}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{\floatsep}
+\makeatother
+\widowpenalty=10000
+\clubpenalty=10000
+\hyphenation{Ketan XGBoost}
+\emergencystretch=1.5em
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%% Title and Authors
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\title{Machine Learning Surrogates for\\ Fusion Plasma Turbulence}
+
+\author{\authorbox{Ketan Mittal}{\tt k1mittal@ucsd.edu} \\\And
+  \authorbox{Jaden Goelkel}{\tt jgoelkel@ucsd.edu} \\\And
+  \authorbox{Jay Manjrekar}{\tt jmanjrekar@ucsd.edu} \\\AND
+  \authorbox{Igor Sfiligoi}{\tt isfiligoi@ucsd.edu} \\\And
+  \authorbox{Jeff Candy}{\tt candy@fusion.gat.com} \\\And
+  \authorbox{Emily Belli}{\tt bellie@fusion.gat.com} \\}
+
+\begin{document}
+\maketitle
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%% Abstract and Links
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{abstract}
+Predicting a tokamak plasma's performance means computing its turbulent heat and particle losses thousands of times. Full turbulence simulations in our database took about a day each on 1,280 processes, so researchers use the simplified model TGLF (about a third of a second per case) and neural networks that match TGLF only approximately, rarely check their error bars, and inherit its errors.
+% TODO: update the results below with the surrogates' scores on our own TGLF test cases.
+We trained surrogates on 5,000 TGLF runs; the best, an ensemble of ten conditional variational autoencoders, explains 97.0 to 97.6 percent of TGLF's variation on held-out runs (arcsinh scale), short of our 99.9 percent target. In batches, single networks run 156,000 to 315,000 times faster than TGLF (timed on different machines). Calibrated 90 percent error bars covered 87 to 91 percent of held-out runs, but as few as 66 percent with one input outside the training range. TGLF itself misses the 43 full simulations by 19 to 46 percent on average.
+% TODO: at the end of the quarter, report the test cases as done and keep only the next-quarter plan.
+For the rest of this quarter we will generate thousands of our own TGLF test cases to test the surrogates; next quarter we will make the surrogate match TGLF more closely and run faster, with the stretch goal of beating TGLF against the full simulations.
+\end{abstract}
+
+
+
+\begin{center}
+Code: \url{https://github.com/km322/Capstone_Project_B}
+\end{center}
+
+\maketoc
+\clearpage
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%% Main Contents
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Introduction}
+
+Fusion power plants aim to fuse deuterium and tritium, heavy isotopes of hydrogen, in a plasma held by a tokamak's doughnut-shaped magnetic field. Heat and particles leak out of the hot core, mostly through small-scale turbulence driven by how steeply temperature and density fall with radius, and this leak limits how hot and dense the core can become. A transport solver predicts it by adjusting the temperature and density at each radius until the heat and particles leaking out balance the heating and fueling inside, which takes hundreds of turbulence calculations per radius \citep{belli2026workflows} and thousands per simulation \citep{meneghini2017tglfnn}. Each calculation maps a handful of local conditions to fluxes, of which we model three: the ion and electron heat fluxes and the particle flux.
+
+Two kinds of models perform these calculations at very different costs (Figure~\ref{fig:cost}). Nonlinear gyrokinetic codes such as CGYRO simulate the turbulence from first principles; the timing files of the 43 CGYRO simulations of \citet{dudding2022sat3} show that each typically took about a day on 1,280 parallel processes. The quasilinear model TGLF is a standard shortcut \citep{meneghini2017tglfnn,dudding2022sat3}: at each of 21 wavenumbers it finds the small waves that would grow into turbulence and the flux each carries per unit amplitude, and a formula fitted to full simulations, the \emph{saturation rule}, sets the amplitudes \citep{dudding2022sat3,belli2026workflows}. A TGLF call takes about a third of a second in our data, too slow for large studies and far too slow for real-time reactor control, which needs ``accurate solutions within milliseconds'' \citep{meneghini2017tglfnn}. TGLF is also approximate. Figure~\ref{fig:anatomy} shows both steps for our reference case against $k_y\rho_s$, the inverse eddy size in units of the ion sound gyroradius $\rho_s$: almost all of the flux comes from ion-scale eddies ($k_y\rho_s<1$), the only scales the full simulation resolves (up to $k_y\rho_s=1$ for deuterium), and TGLF's ion and electron heat fluxes are 7.3 and 20.6 percent below the full simulation's.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figure/cost_ladder.pdf}
+  \caption{Computing cost of one turbulence calculation, on a log scale. Each dot is the median time per case: nonlinear CGYRO over the 43 SAT3 cases, TGLF-SAT2 over the same cases, and Ketan's variational autoencoder called on one case or on a batch of 750. Brackets give the ratios between rows, and the dashed line is our quarter-2 speed target (TGLF time$/10^{5}$). The machines differ, so the ratios are estimates.}
+  \label{fig:cost}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figure/tglf_anatomy.pdf}
+  \caption{How TGLF-SAT2 builds a flux for the reference case a\_D. (a) Growth rate of the two unstable TGLF modes at each wavenumber $k_y\rho_s$. (b, c) Ion and electron heat flux added up from small to large $k_y\rho_s$, for TGLF and for nonlinear CGYRO; the end of each curve is the total flux. The grey line marks the largest wavenumber CGYRO resolves.}
+  \label{fig:anatomy}
+\end{figure}
+
+Our \emph{surrogate} of TGLF is a neural network trained to reproduce TGLF's outputs from its inputs, with three requirements. \emph{Fidelity}: it should explain 99.9 percent of TGLF's variation on a log-like ($\sinh^{-1}$) scale that weighs small and large fluxes equally, allowing a root-mean-square error of about 0.04, roughly 4 percent for a large flux. \emph{Speed}: in large batches, it should be at least 100,000 times faster per case than TGLF on the same computer and cores, about three microseconds per case. \emph{Trust}: a 90 percent error bar should contain the TGLF value for 90 percent of new cases. Our stretch goal is to correct the surrogate with the full simulations so that it beats TGLF, with SAT2 or the newer SAT3 rule, on cases left out of training.
+
+% TODO: update this summary with the results on our own TGLF test cases and report them as done, keeping only the next-quarter plan.
+So far, on 5,000 TGLF runs, Ketan Mittal trained a variational autoencoder and an ensemble of ten conditional variational autoencoders with calibrated error bars; Jaden Goelkel trained a multilayer perceptron, compared 30 regression models, and built an ensemble of ten such networks; Jay Manjrekar trained a multilayer perceptron, a polynomial baseline, and a Gaussian process. Our best model explains 97.0 to 97.6 percent of TGLF's variation, batched single networks meet the speed target on paper, and calibrated error bars nearly reach their coverage inside the training range but not beyond it (Section~\ref{sec:results}). For the rest of this quarter we will test the surrogates on thousands of our own TGLF test cases; next quarter we will make the surrogate match TGLF more closely and run faster.
+
+\subsection{Literature Review and Prior Work}
+\label{sec:lit}
+
+\textbf{What TGLF approximates.} Our training data use SAT2, one of several TGLF saturation rules fitted to full simulations \citep{dudding2022sat3}. \citet{dudding2022sat3} built SAT3 from the same 43 full simulations that we use; given CGYRO's exact linear waves, it matched the simulated fluxes to within roughly 20 percent on average, against 30 to 50 percent for the rescaled older rule SAT1, both in-sample. The rules can also get trends wrong: in one case driven by a steep density gradient, heavier isotopes lose less ion heat in the full simulations but more in TGLF with SAT2 \citep{dudding2022sat3}.
+
+\textbf{Neural-network surrogates.} The original TGLF surrogate, TGLF-NN \citep{meneghini2017tglfnn}, ran about 100,000 times faster than TGLF and explained about 92 to 98 percent of its variation on DIII-D conditions. QLKNN \citep{vandeplassche2020qlknn}, trained on about 300 million runs of another quasilinear model, cut a JET transport simulation from hours to seconds. TGLF-WINN \citep{cao2026tglfwinn}, trained on about three million TGLF runs, predicts and adds up the flux of each eddy size, taking under a microsecond per case in large batches on a graphics card; it and an updated TGLF-NN trained on the same data both explain about 96 to 97 percent of the variation. In \citet{zanisi2024adept}, active learning, which adds training runs where the model is least certain, needed up to 20 times fewer runs than random sampling for the same accuracy.
+
+\textbf{Trust.} TGLF-NN's accuracy outside its training data ``can not be guaranteed'', though in its authors' tests it still followed TGLF's trends there \citep{meneghini2017tglfnn}. QLKNN's training set was made deliberately wide because networks extrapolate poorly \citep{vandeplassche2020qlknn}. The ensembles of \citet{zanisi2024adept} were overconfident for large ion heat fluxes outside their training data; those authors suggest conformal prediction, which rescales error bars on held-out data to contain the true value for a chosen share of new cases drawn the same way. None of these surrogates reports how often its error bars contain the true value.
+
+\textbf{Gaps.} Published TGLF surrogates fall short of our 99.9 percent target, do not check their error bars against a stated coverage, and, however accurate, inherit TGLF's errors against the full simulations. This quarter addresses the second gap and measures our distance from the first; next quarter targets the first and, as a stretch, the third.
+
+\subsection{Data Description}
+\label{sec:data}
+
+% TODO: add our own TGLF test cases as a fifth dataset here, as a row of Table~\ref{tab:datasets}, and in Figure~\ref{fig:datasets} (run count, sampling, and TGLF build go in Methods); update "four datasets" and "all provided by our mentors" in this text and in the captions of Table~\ref{tab:datasets} and Figure~\ref{fig:datasets}.
+Our mentors Jeff Candy and Emily Belli of General Atomics provided the four datasets we use (Table~\ref{tab:datasets}) and the physics background for this work. All were run with TGLF using the SAT2 rule, one also with CGYRO, for a simplified plasma: electrons plus one hydrogen isotope, no impurities, no rotation, and the same machine proportions. Every run has the same 11 inputs at one radius, which set the turbulence drives (the electron temperature, ion temperature, and density gradients), the plasma state (temperature ratio, collision rate, and isotope), and the magnetic geometry (Appendix~\ref{app:inputs}). We predict the three fluxes in gyro-Bohm units, a natural flux scale built from the local density, temperature, and magnetic field and the machine size, so all inputs and outputs are dimensionless.
+
+\begin{table}[t]
+  \centering
+  \caption{The four datasets, all provided by our mentors.}
+  \label{tab:datasets}
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+    \toprule
+    Dataset & Runs & What changes & What we use it for \\
+    \midrule
+    Training scan & 5,000 TGLF & All 11 inputs, at random within fixed ranges & Train, tune, and calibrate the surrogates \\
+    Out-of-range sets & 9 sets of 30 TGLF & One input beyond its training range & Test how the surrogates extrapolate \\
+    DIII-D-like set & 300 TGLF around one reference case & Seven inputs within assumed measurement uncertainties & Test how input uncertainty carries through to the fluxes \\
+    SAT3 database & 43 cases, each with full and linear CGYRO and TGLF & One or two inputs around a reference plasma & Independent test now; the benchmark for beating TGLF next quarter \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figure/datasets.pdf}
+  \caption{Where the four datasets sit in input space, for 4 of the 11 inputs. Grey dots are the 5,000 training runs and the dashed box is their range; circles are the 43 SAT3 cases colored by isotope; triangles are the out-of-range sets that vary an input on these axes; amber dots are the 300 DIII-D-like runs around their reference case (star).}
+  \label{fig:datasets}
+\end{figure}
+
+\textbf{Training scan.} All 11 inputs are drawn at random within fixed ranges around a standard reference plasma (grey dots and dashed box in Figure~\ref{fig:datasets}). The fluxes range from nearly zero to about a thousand units, skewed toward small values (Figure~\ref{fig:fluxes} in Appendix~\ref{app:figures}); four runs have a negative ion heat flux and 47 a negative particle flux, which a plain logarithm cannot handle.
+
+\textbf{Out-of-range sets.} Nine sets of 30 runs each push one input beyond its training range (triangles in Figure~\ref{fig:datasets}), testing whether errors and error bars grow when the surrogate extrapolates.
+
+\textbf{DIII-D-like set.} Around a reference case based on a DIII-D plasma, 300 TGLF runs vary seven inputs within assumed measurement uncertainties, spreading the fluxes by a quarter to a half of their means.
+
+\textbf{SAT3 database.} The 43 cases of \citet{dudding2022sat3} vary one or two inputs around a reference plasma, mostly in deuterium and some in hydrogen and tritium. Each has one full CGYRO simulation, 39 linear CGYRO runs, and a matching TGLF run added by our mentors, and all lie inside or on the edges of the training ranges (Figure~\ref{fig:datasets}). Their TGLF runs test our surrogates now; the full simulations, which TGLF misses by 19 to 46 percent on average (Section~\ref{sec:results}), are the benchmark for our stretch goal.
+
+\textbf{Limits.} The datasets come from three TGLF builds not yet compared on identical inputs, which matters for a 99.9 percent target, and 43 full simulations around one reference plasma are few for learning a correction to TGLF.
+
+\section{Methods}
+\label{sec:methods}
+
+\textbf{TGLF tables.} TGLF writes its gyro-Bohm fluxes to \texttt{out.tglf.gbflux} in four blocks (particle flux $\Gamma$, energy flux $Q$, momentum flux $\Pi$, and energy exchange $S$), in an order we verified against its printed summary for all 43 SAT3 cases. We keep $Q_i$, $Q_e$, and $\Gamma_e$, since $\Pi$ is negligible without rotation and the ion particle flux equals $\Gamma_e$. Each of us parsed and checked a table with one row per run; the only anomalies in the training scan were the negative fluxes of Figure~\ref{fig:fluxes}.
+
+\textbf{CGYRO averages and costs.} We sum each nonlinear CGYRO flux over toroidal modes and over its electrostatic and magnetic parts and, following \citet{dudding2022sat3}, average over $t\ge0.16\,\tau$, where $\tau$ is the final time, to skip the initial growth; the spread of the averages over three equal parts of this window measures the statistical noise. We checked our reading of the binary output against General Atomics' own reader and Figure 19 of \citet{dudding2022sat3}. TGLF run times come from file timestamps, and CGYRO costs from the stepping time multiplied by the number of processes.
+
+\textbf{Inputs and targets.} All models take the same 11 standardized inputs (Table~\ref{tab:inputs}), with collisionality on a base-10 log scale and the shear $\shat$ recovered from TGLF's \texttt{Q\_PRIME\_LOC} $=(q\,a/r)^2\,\shat$. Because the fluxes span more than three decades and some are negative (Figure~\ref{fig:fluxes}), Ketan trains on $\sinh^{-1}$ of all three, which is linear near zero and logarithmic for large values, so it keeps every run and its sign while compressing the decades. Jay ($\log_{10}Q$) and Jaden ($\ln(1+Q)$) transform only the heat fluxes and so drop the 4 runs with negative $Q_i$. Ketan splits the 5,000 runs into 3,500 training, 750 validation, and 750 test runs (seed 0), and Jay and Jaden split the 4,996 runs with $Q_i>0$ into 3,497, 749, and 750 (seed 42); the two test sets share only 118 cases, so our scores do not form a single leaderboard. Validation sets choose settings, stop training, and calibrate error bars.
+
+\textbf{Baselines.} Each of us fitted linear regression on the transformed targets. Ketan also predicts the training mean, Jay fitted a degree-3 ridge polynomial, and Jaden fitted a random forest and gradient-boosted trees (XGBoost).
+
+\textbf{Ketan's models.} His variational autoencoder maps the inputs to a distribution over 8 hidden variables, pulled toward a standard normal with weight $\beta$, and decodes its mean into the $\sinh^{-1}$ fluxes. His conditional variational autoencoder, trained with a posterior that also sees the fluxes, predicts by decoding the mean of a prior learned from the inputs, and 200 prior samples give its own spread. An ensemble of ten such models from different seeds predicts their mean with variance $\sigma^2=\sigma^2_{\rm disagree}+\overline{\sigma^2_{\rm own}}$, and split-conformal calibration sets its 90 percent error bars to $\pm k\sigma$ on the $\sinh^{-1}$ scale, with $k$ for each flux the 90th percentile of $|{\rm error}|/\sigma$ on the validation set (Table~\ref{tab:calibration}). This promises about 90 percent coverage, on average and for each flux separately, only for new cases drawn the same way as the validation cases; since our validation set also chose the settings and stopping epoch, the bars may be slightly too narrow. A mean bar width above the 95th percentile of validation widths flags a prediction as uncertain.
+
+\textbf{Jaden's models.} His multilayer perceptron (two hidden layers of 64 units, $\ln(1+Q)$ targets) was the best of 15 candidates on validation error, and none of 30 models in a separate benchmark on raw targets did better (Appendix~\ref{app:training}), though the benchmark's best network has lower test errors for $Q_i$ and $\Gamma_e$. His ensemble of ten such networks from different seeds predicts their mean, with 90 percent error bars of $\pm c$ standard deviations across members and $c$ calibrated like $k$ but in gyro-Bohm units.
+
+\textbf{Jay's models.} Jay's multilayer perceptron has three hidden layers of 64 units. He also trained a Gaussian process with error bars, but its notebook has no saved outputs, so we report no results for it.
+
+\textbf{Evaluation.} We score accuracy on the test sets by the root-mean-square error (RMSE) and by
+\begin{equation*}
+  R^2=1-\frac{\sum({\rm pred}-{\rm TGLF})^2}{\sum({\rm TGLF}-\overline{\rm TGLF})^2},
+\end{equation*}
+the share of TGLF's variation explained. As $R^2$ depends on the scale, we report it on the $\sinh^{-1}$ scale, which treats small and large fluxes alike, and in gyro-Bohm units, which weight the largest fluxes most. Jaden's $\sinh^{-1}$ scores come from his saved test predictions and those of Ketan's conditional autoencoders from printed RMSE; Jay saved no predictions, so his scores stay on his training scale. Learning curves retrain the models on nested subsets of the training runs, each scored on its author's fixed test set. Speed-ups divide TGLF's measured time by each model's time per case in one call on all 750 test cases (batched) or one case per call (single). For the error bars we report test coverage, the Spearman rank correlation between bar width and actual error, and, on the nine out-of-range sets, coverage and the growth of errors and widths. For the DIII-D-like case, we pass 10,000 inputs drawn uniformly within the assumed uncertainties through each ensemble and compare each flux's mean and relative spread with the 300 TGLF runs. On the 43 SAT3 cases, none used in training, we compare the surrogates with TGLF and with the physical trends of TGLF and CGYRO. Finally, we compare TGLF with CGYRO by the median ratio TGLF/CGYRO, the number of cases where TGLF is lower, and the mean absolute relative error $(1/N)\sum|{\rm TGLF}-{\rm CGYRO}|/{\rm CGYRO}$ of \citet[eqs.~43 and 44]{dudding2022sat3}.
+
+\textbf{Our own TGLF test cases.} For the rest of this quarter we will generate thousands of our own TGLF test cases and test our surrogates on them.
+\begin{itemize}
+  \item \todo{Sampling: ranges of the 11 inputs, design, share inside versus outside the training box, and any active-learning choice.}
+  \item \todo{TGLF build and settings (saturation rule, $k_y$ grid) versus the training scan; number of runs and compute time.}
+  \item \todo{How the cases are used for testing: which models and which metrics.}
+\end{itemize}
+
+\section{Results}
+\label{sec:results}
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Test accuracy ($R^2$) of every quarter-1 model, in gyro-Bohm units (gB) and on the $\sinh^{-1}$ scale (asinh). Ketan's split (seed 0) and Jaden's and Jay's split (seed 42) use different test sets of 750 cases.}
+  \label{tab:accuracy}
+  \input{table/accuracy}
+\end{table}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics{figure/accuracy.pdf}
+  \caption{Accuracy of the quarter-1 surrogates against TGLF on held-out runs. (a) Test $R^2$ on the arcsinh scale for each flux, grouped by test split; $^{\dagger}$derived from the ensemble's RMSE (Table~\ref{tab:accuracy}). (b) Predictions of Jaden's 10-network ensemble against TGLF for his 750 test cases; the dashed line marks a perfect prediction.}
+  \label{fig:accuracy}
+\end{figure}
+
+\textbf{Accuracy.} No model reaches our target (Table~\ref{tab:accuracy}, Figure~\ref{fig:accuracy}). The best, Ketan's ensemble of ten conditional autoencoders, explains 97.0 to 97.6 percent of TGLF's variation on the $\sinh^{-1}$ scale, but its RMSE on that scale, 0.19 to 0.23, is about five times the 0.04 that the target allows. The median relative error of the heat fluxes is 7.8 to 8.5 percent for Jaden's ensemble and 9.6 to 9.8 percent for Jay's network. The networks beat the baselines everywhere except Jaden's single network on the $\sinh^{-1}$ particle flux: fitted to the raw flux, it scores 0.950 in gyro-Bohm units but 0.688 on the $\sinh^{-1}$ scale, because it misses the small fluxes in relative terms, as the scatter of his ensemble at small $\Gamma_e$ shows (Figure~\ref{fig:accuracy}b). Small score differences across the two test splits are not meaningful.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics{figure/learning_curves.pdf}
+  \caption{Test error against the number of TGLF training runs, for Jay's models (left) and Jaden's models (right), on the same test set at every size. Rows show $Q_i$, $Q_e$, and $\Gamma_e$. Labels at the right give the error at 3,497 runs and, in parentheses, the network's change over the last 1.75-fold increase in data.}
+  \label{fig:learning}
+\end{figure}
+
+\textbf{More data still helps.} In Figure~\ref{fig:learning}, linear regression stops improving after a few hundred training runs, but the networks do not: from 2,000 to 3,497 runs, a 1.75-fold increase, their errors for $Q_e$ and $\Gamma_e$ fall by 9 to 12 percent, and $Q_i$ improves less. Ketan's variational autoencoder shows the same pattern (Figure~\ref{fig:ketan-lc} in Appendix~\ref{app:figures}). So next quarter we will also train on the TGLF test cases we generate this quarter, many placed where the surrogate is least certain; since more runs alone would not close the fivefold gap at this rate, we will also train larger networks.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Time per case for each model, batched (750 cases per call) and one case per call, and the speed-up over TGLF's measured 0.3025 s per run.}
+  \label{tab:speed}
+  \input{table/speed}
+\end{table}
+
+\textbf{Speed.} In batches of 750 cases, the three single networks take 0.96 to 1.94 microseconds per case, 156,000 to 315,000 times faster than TGLF's measured 0.3025 seconds and under the quarter-2 target of 3.025 microseconds (Table~\ref{tab:speed}). Called one case at a time, they take 294 to 640 microseconds, only 472 to 1,030 times faster, mostly because of fixed overhead per call. Ketan's and Jaden's ten-model ensembles, timed on the 10,000 DIII-D-like draws rather than the 750-case batch, cost 6 and 9.4 microseconds per case; Ketan's time is a lower bound, since it leaves out the sampling that his error bars need. All ratios are estimates, because TGLF and the networks ran on different machines.
+
+\textbf{Physics trends on the SAT3 cases.} On these cases Jaden's network has median errors of 5.6 and 5.9 percent for the heat fluxes and 28.1 percent for the small particle fluxes. When the temperature gradients double (Figure~\ref{fig:trends}a in Appendix~\ref{app:figures}), it matches the size of TGLF's growth in ion heat flux (8.3 to 8.6 times, against 7.9 to 10) but not its isotope order: heavier isotopes grow more in TGLF and CGYRO and less in the network. In case f, driven by the density gradient (panel c), CGYRO's ion heat flux falls from hydrogen to tritium while TGLF's rises, and the network follows TGLF: a surrogate trained on TGLF inherits TGLF's trend errors.
+
+\textbf{Error bars inside the training range.} Uncalibrated 90 percent error bars are far too narrow: they contain the TGLF value for only 36 to 39 percent of test cases from one conditional autoencoder and 78 to 80 percent (Ketan) or 67.5 to 88.4 percent (Jaden) from ten models (Table~\ref{tab:calibration} in Appendix~\ref{app:tables}). Calibrating on the validation set raises coverage to 87 to 88 percent for Ketan's ensemble and 87.7 to 90.5 percent for Jaden's, close to the target but under it for every flux except Jaden's particle flux. Wider bars do go with larger errors, with rank correlations of 0.503 to 0.694 for Jaden's ensemble (in gyro-Bohm units, where both grow with the flux) and 0.48 to 0.52 for Ketan's (on the $\sinh^{-1}$ scale). For Jaden's particle flux, however, the largest errors come with bars that are too narrow (Figure~\ref{fig:errunc} in Appendix~\ref{app:figures}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics{figure/coverage.pdf}
+  \caption{Do the 90\% error bars hold outside the training range? (a) Share of TGLF values inside the 90\% error bar, for the test set and each out-of-range set, for Ketan's and Jaden's ensembles; the dashed line is the 90\% target. (b) For Ketan's ensemble, how much the error and the error-bar width grow in each out-of-range set relative to the test set; points above the diagonal are sets where errors outgrow the bars.}
+  \label{fig:coverage}
+\end{figure}
+
+\textbf{Error bars outside the training range.} On the nine out-of-range sets of 30 runs (Figure~\ref{fig:coverage}), each with a sampling uncertainty of roughly 5 points, Ketan's ensemble falls below 90 percent coverage in 8 of the 9 sets, down to 66 percent for collisionality. Its bars widen, by up to 2.05 times, but in three sets the errors grow faster, and its warning flag catches at most 37 percent of any set. Jaden's ensemble keeps 78 to 97 percent coverage, but the two ensembles build their bars differently, so coverage alone does not rank them. Calibration inside the range does not guarantee honest bars outside it, so the most reliable warning is to check each input against its training range.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics{figure/d3d_uq.pdf}
+  \caption{Propagating input uncertainty for the DIII-D-like case. Lower panels: fluxes of the 300 TGLF runs, with TGLF at the reference inputs dashed. Upper panels: mean $\pm$ one standard deviation of each flux for TGLF and for both ensembles, using 10,000 random inputs (filled) or the same 300 inputs as TGLF (open); the diamond is Ketan's ensemble at the reference inputs with its 90\% error bar.}
+  \label{fig:d3d}
+\end{figure}
+
+\textbf{Input uncertainty for a DIII-D-like plasma.} Figure~\ref{fig:d3d} propagates input uncertainties of 5 to 20 percent through 300 TGLF runs and 10,000 draws per ensemble. A study that used either ensemble in place of TGLF would report mean heat fluxes 6 to 15 percent too high and understate their spread by about 20 to 30 percent (for Ketan's, Kolmogorov-Smirnov $p=6.6\times10^{-12}$ and $10^{-13}$). For the particle flux, Ketan's ensemble matches TGLF ($p=0.53$), while Jaden's mean is too low and its spread too wide. Using TGLF's 300 inputs instead changes little, so the differences come from the surrogates. Ketan's ten networks took 0.06 seconds for the 10,000 draws (means only), where the same number of TGLF runs at 0.3025 seconds each would take about 50 minutes on one process.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics{figure/tglf_vs_cgyro.pdf}
+  \caption{TGLF-SAT2 against nonlinear CGYRO on the 43 SAT3 cases, in gyro-Bohm units. Colors give the isotope and triangles mark the density-gradient-driven cases; the solid line is perfect agreement and the dashed lines are a factor of 2. Each panel lists the median TGLF/CGYRO ratio, the mean relative error, and the number of cases where TGLF is lower; $^{*}$the $\Gamma_e$ median uses the 41 cases with positive TGLF flux.}
+  \label{fig:tglfcgyro}
+\end{figure}
+
+\textbf{TGLF against the full simulations.} On the 43 SAT3 cases (Figure~\ref{fig:tglfcgyro}; Table~\ref{tab:cgyro} in Appendix~\ref{app:tables}), TGLF with SAT2 is mostly below CGYRO, with median ratios of 0.900, 0.784, and 0.563 and mean absolute relative errors of 19.0, 24.8, and 46.1 percent for $Q_i$, $Q_e$, and $\Gamma_e$. This is model error, not noise: the three time windows of each CGYRO run agree to a median of 2.7 to 3.5 percent. Part of it is an overall offset, because these simulations use a denser set of binormal ($k_y$) modes than those SAT1 and SAT2 were fitted to, which raises the simulated fluxes \citep{dudding2022sat3}; the small-scale flux beyond CGYRO's largest wavenumber, which TGLF counts and CGYRO leaves out, does not explain the rest. The error also depends on the TGLF build: our TGLF ion heat fluxes for cases a and f are about 5 to 15 percent above those \citet{dudding2022sat3} plot. Any TGLF surrogate inherits this error: Jaden's network misses CGYRO about as much as TGLF for the heat fluxes (20.6 and 23.7 percent) and more for the particle flux (59.9 percent).
+
+\textbf{Our own TGLF test cases.} \todo{$R^2$ of every model on the same new cases for all three of us, on the $\sinh^{-1}$ scale and in gyro-Bohm units (as in Table~\ref{tab:accuracy}), inside and outside the training ranges.} \todo{Coverage of both ensembles' 90 percent error bars, inside and outside the ranges.} \todo{Table or figure of these results.}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\textbf{Comparison with prior work.} Our best $\sinh^{-1}$ scores, 0.970 to 0.976 (0.964 to 0.967 for a single network), are in the range of published TGLF surrogates, about 92 to 98 percent for TGLF-NN \citep{meneghini2017tglfnn} and 96 to 97 percent for TGLF-WINN \citep{cao2026tglfwinn}, though those used other data and scales and TGLF-WINN about three million runs to our 3,500. Like those of \citet{zanisi2024adept}, our ensembles are overconfident outside the training data; we add the measured coverage of the error bars.
+
+\textbf{Fidelity.} No model meets the fidelity target: the best leaves more than 20 times the unexplained variation we allow. The learning curves for $Q_e$ and $\Gamma_e$ have not flattened, and the particle flux shows that the target scale matters as much as the model; closing this gap is our main goal for next quarter. Beating TGLF, our stretch goal, needs training on the full simulations: the surrogate misses TGLF by a median of about 6 to 10 percent for the heat fluxes, while TGLF misses CGYRO by 19.0 and 24.8 percent on average.
+
+\textbf{Speed.} Batched single networks already meet the speed target on paper (timed on different machines), but solvers that call one case at a time would see only a 472 to 1,030-fold speed-up, and ensembles with error bars cost about 10 times (Jaden's) and at least 3 to 4 times (Ketan's) as much as a single network.
+
+\textbf{Trust.} Calibration makes the error bars close to honest inside the training range, as split-conformal calibration promises for cases drawn like the validation set, but not outside it, where transport solvers can push inputs.
+
+\textbf{Limitations.} Ketan's test split differs from Jay's and Jaden's, our target scales differ, and the $\sinh^{-1}$ scale can rank models differently from gyro-Bohm units, so cross-author comparisons are rough. Timings come from different machines, the data from three TGLF builds, and some scores from printed RMSE values; Jay's Gaussian process has no saved results. The 43 CGYRO simulations cover one reference plasma with only ion-scale eddies, and part of TGLF's gap to them is an offset from their denser $k_y$ grid.
+
+\todo{Revisit these points with the results on our own TGLF test cases: accuracy and error-bar coverage inside and beyond the training ranges.}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+\textbf{Summary.} So far we have built a checked pipeline from TGLF and CGYRO files to tables and trained several TGLF surrogates on 5,000 runs. Our best model, an ensemble of ten conditional variational autoencoders, explains 97.0 to 97.6 percent of TGLF's variation, short of the 99.9 percent target. Batched single networks take about 1 to 2 microseconds per case, under our 3 microsecond target, but one case at a time they are only 472 to 1,030 times faster than TGLF. Calibrated error bars cover close to 90 percent of test cases but are too narrow outside the training range, and TGLF itself misses CGYRO by 19 to 46 percent on average, an error our surrogates inherit.
+
+\todo{Final quarter-1 summary: add how our surrogates did on our own TGLF test cases, and rewrite the Rest-of-this-quarter paragraph as done.}
+
+\textbf{Rest of this quarter.} We will generate thousands of our own TGLF test cases with one fixed TGLF build (at 0.3025 seconds per run, 10,000 runs take about 50 minutes on one process), many of them where the surrogate is least certain \citep{zanisi2024adept} or beyond the training ranges, and test our surrogates on them.
+
+\textbf{Quarter 2.} We will improve the surrogate to match TGLF more closely ($R^2\ge0.999$ on the $\sinh^{-1}$ scale for all three fluxes) and run faster, with larger networks trained on the new runs, a common split, a separate calibration set, and same-machine timing against TGLF. Our stretch goal is to beat TGLF against the 43 CGYRO simulations, on cases left out of the fit, with a multi-fidelity correction of the surrogate that follows the hierarchy of \citet{belli2026workflows}, in which nonlinear gyrokinetics calibrates the quasilinear model and both feed the surrogate. We will also run TGLF with SAT3 on the 43 cases; since SAT3 was fitted to all of them, that comparison favors SAT3.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%% Reference / Bibliography
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\makereference
+
+\bibliography{reference}
+\bibliographystyle{style/dsc180bibstyle}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%% Appendix
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\clearpage
+\makeappendix
+\renewcommand{\theHfigure}{A\arabic{figure}}
+\renewcommand{\theHtable}{A\arabic{table}}
+
+\subsection{Training Details}
+\label{app:training}
+
+Table~\ref{tab:training} lists the settings of every quarter-1 model, all chosen on the validation set of a 70/15/15 split. Ketan's networks use SiLU activations and Adam (learning rate $10^{-3}$, batches of 64) and stop after 50 epochs without validation improvement. Jay's and Jaden's use tanh activations and their library's built-in early stopping on a held-out part of the training set. Jaden's 30-model benchmark used raw targets only; its best network (layers of 96 and 64 units) had a validation error of 0.2092, above the 0.1891 of his chosen $\ln(1+Q)$ network. Fit times on each author's own CPU range from about 1 s for single networks to 137 s for Ketan's ten conditional autoencoders. Jay's Gaussian process is listed for completeness.
+
+\begin{table}[!ht]
+  \centering
+  \caption{Settings and selection of every quarter-1 model. ``Verified'' means the setting and its score were read from saved outputs.}
+  \label{tab:training}
+  \input{table/training}
+\end{table}
+
+\subsection{Additional Figures}
+\label{app:figures}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics{figure/ketan_learning_curve.png}
+  \caption{Learning curve of Ketan's variational autoencoder (red) against linear regression (blue) and the training mean (grey), as saved in his notebook. Test error on the $\sinh^{-1}$ scale against the number of training runs.}
+  \label{fig:ketan-lc}
+\end{figure}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics{figure/flux_distributions.pdf}
+  \caption{Distributions of the three TGLF fluxes in the 5,000-run training scan, in gyro-Bohm units, on an arcsinh axis (linear near zero, logarithmic for large values). Orange bars are negative values, and the ticks below each panel mark the 43 SAT3 cases.}
+  \label{fig:fluxes}
+\end{figure}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics{figure/sat3_trends.pdf}
+  \caption{Physics trends of the ion heat flux on the SAT3 cases for TGLF-SAT2 (filled), nonlinear CGYRO (open), and Jaden's surrogate (dashed). (a) Dependence on the temperature gradient for hydrogen, deuterium, and tritium. (b, c) Dependence on the ion mass for the reference case a, driven by the ion temperature gradient, and for case f, driven by the density gradient.}
+  \label{fig:trends}
+\end{figure}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics{figure/error_vs_uncertainty.pdf}
+  \caption{Predicted error bar against actual error for Jaden's 10-network ensemble on his 750 test cases. Each dot is one case; the black line is the 90th percentile of the error in groups of similar error-bar width. Honest error bars put the black line on the dashed line.}
+  \label{fig:errunc}
+\end{figure}
+
+\clearpage
+\subsection{Additional Tables}
+\label{app:tables}
+\label{app:inputs}
+
+\begin{table}[!ht]
+  \centering
+  \caption{The 11 TGLF inputs in each dataset. SAT3: values in the 43 cases around the GA-standard reference case. Training scan: sampling range. Out of range: values in the set that pushes that input beyond the training range. DIII-D-like: reference value and assumed uncertainty.}
+  \label{tab:inputs}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.3cm}lll@{}}
+    \toprule
+    Input & SAT3 (43) & Training (5,000) & Out of range & DIII-D-like (300) \\
+    \midrule
+    $a/L_{T_e}$, electron temp.\ gradient & 1.5, 2.25, 3, 3.5 & 1.5 to 3.5 & 3.51 to 4.98 & 2.56 $\pm$10\% \\
+    $a/L_{T_i}$, ion temp.\ gradient & equal to $a/L_{T_e}$ & 1.5 to 3.5 & 3.52 to 4.95 & 1.93 $\pm$10\% \\
+    $a/L_n$, density gradient & 1, 2, 3 & 1 to 3 & 3.03 to 4.49 & 1.18 $\pm$10\% \\
+    $T_i/T_e$, temperature ratio & 0.5, 1, 1.5 & 0.5 to 1.5 & 1.51 to 2.49 & 0.80 $\pm$10\% \\
+    $\nu_{ei} a/c_s$, collision frequency$^{a}$ & 0.01, 0.05, 0.1, 1 & 0.01 to 1 (log) & 1.05 to 4.77 & 0.090 $\pm$20\% \\
+    $q$, safety factor & 1.5, 2, 2.5 & 1.5 to 2.5 & 2.50 to 3.99 & 1.72 $\pm$5\% \\
+    $\shat$, magnetic shear$^{b}$ & 0.25, 0.5, 1, 1.5 & 0.25 to 1.5 & none & 0.39$^{c}$ \\
+    $\kappa$, elongation & 1, 1.25, 1.5, 2 & 1 to 2 & 2.01 to 2.48 & 1.30 fixed \\
+    ${\rm d}R_0/{\rm d}r$, Shafranov-shift gradient & 0, $-0.125$, $-0.25$, $-0.5$ & $-0.5$ to 0 & $-0.75$ to $-0.50$ & $-0.084$ fixed \\
+    $r/a$, flux-surface radius & 0.25, 0.5, 0.75 & 0.25 to 0.75 & 0.75 to 0.90 & 0.5 fixed \\
+    $m_i/m_D$: H 0.5, D 1, T 1.5 & H 9, D 25, T 9 & H, D, T & none & D fixed \\
+    \bottomrule
+  \end{tabular}
+
+  \smallskip
+  \parbox{\linewidth}{\footnotesize $^{a}$TGLF input \texttt{XNUE}; equal to CGYRO's $\nu_{ee}$ here since $Z_{\rm eff}=1$. $^{b}$TGLF input \texttt{Q\_PRIME\_LOC} $=(q\,a/r)^2\,\shat$. $^{c}$Implied by the reference values; the study varies $(q\,a/r)^2\,\shat$ by $\pm$10\%.}
+\end{table}
+
+In Table~\ref{tab:inputs}, $a/L_T = -a\,{\rm d}\ln T/{\rm d}r$ measures how steeply a temperature falls with minor radius $r$ ($a/L_n$ likewise for the density), the safety factor $q$ is the number of toroidal turns a field line makes per poloidal turn, $\shat = (r/q)\,{\rm d}q/{\rm d}r$ is the magnetic shear, $\kappa$ is the elongation, ${\rm d}R_0/{\rm d}r$ is the radial derivative of the Shafranov shift of the surface center, and $r/a$ is the flux-surface radius, which sets the trapped-particle fraction. All runs use Miller geometry with aspect ratio $R/a=3$, no triangularity, $\beta_e = 0.0005$, $Z_{\rm eff}=1$, and no rotation. The energy fluxes $Q_i$ and $Q_e$ are in units of $Q_{\rm GB} = n_e T_e c_s \rho_*^2$ and the particle flux $\Gamma_e$ in $\Gamma_{\rm GB} = n_e c_s \rho_*^2$, where $n_e$ and $T_e$ are the electron density and temperature, $c_s=\sqrt{T_e/m_D}$ is the sound speed for the deuterium mass $m_D$, $\rho_* = \rho_{s,\rm unit}/a$, $\rho_{s,\rm unit} = c_s/\Omega_{D,\rm unit}$ is the deuterium sound gyroradius in the effective field $B_{\rm unit}$, and $a$ is the minor radius \citep{dudding2022sat3}. We do not model the ion particle flux (equal to $\Gamma_e$ by ambipolarity), the momentum flux (negligible without rotation), or the energy exchange.
+
+\todo{Add a column for our own TGLF test cases to Table~\ref{tab:inputs} (ranges of the 11 inputs).}
+
+\begin{table}[!ht]
+  \centering
+  \caption{Coverage of the 90\% error bars on the 750 test cases, and the multiplier applied to each model's spread.}
+  \label{tab:calibration}
+  \input{table/calibration}
+\end{table}
+
+\begin{table}[!ht]
+  \centering
+  \caption{How far TGLF-SAT2 is from nonlinear CGYRO on the 43 SAT3 cases. The published errors of \citet{dudding2022sat3} are shown for reference only: those models were fitted to this database and use linear CGYRO rather than TGLF.}
+  \label{tab:cgyro}
+  \input{table/cgyro}
+\end{table}
+
+\end{document}
