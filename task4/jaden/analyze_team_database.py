@@ -11,8 +11,8 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 MY_DB = HERE / "d3d_mydb_20261110"
+JADEN_DBS = [MY_DB, HERE / "d3d_mydb_20261111"]
 KETAN_TABLE = HERE.parent / "ketan" / "d3d_db_table.csv"
-MY_TABLE = MY_DB / "d3d_db_table.csv"
 SCAN_TABLE = REPO / "task2" / "jaden" / "scan_db_tglf_table.csv"
 PROFILE_ANSWERS = (
     REPO / "data" / "datasets" / "Task4_DIIID_Database" / "task4_d3d"
@@ -20,7 +20,7 @@ PROFILE_ANSWERS = (
 )
 
 TEAM_COLUMNS = [
-    "case", "member", "NS", "XNUE", "RMIN_LOC", "KAPPA_LOC", "Q_LOC",
+    "case", "member", "source_db", "NS", "XNUE", "RMIN_LOC", "KAPPA_LOC", "Q_LOC",
     "Q_PRIME_LOC", "DRMAJDX_LOC", "RMAJ_LOC", "S_KAPPA_LOC", "DELTA_LOC",
     "S_DELTA_LOC", "NBASIS_MAX", "NBASIS_MIN", "MASS_e", "ZS_e", "TAUS_e",
     "AS_e", "RLTS_e", "RLNS_e", "Gamma_e", "Q_e", "MASS_i", "ZS_i",
@@ -31,10 +31,11 @@ FEATURES = ["RLTS_e", "RLTS_i", "RLNS_i", "TAUS_i", "XNUE", "RMIN_LOC"]
 FLUXES = {"Q_i": "#2a78d6", "Q_e": "#eb6834", "Gamma_e": "#1baf7a"}
 
 
-def normalize_jaden(table):
+def normalize_jaden(table, source_db):
     result = pd.DataFrame(index=table.index)
-    result["case"] = table["case"]
+    result["case"] = source_db + "_" + table["case"].astype(str)
     result["member"] = "jaden"
+    result["source_db"] = source_db
     direct = [
         "NS", "XNUE", "RMIN_LOC", "KAPPA_LOC", "Q_LOC", "Q_PRIME_LOC",
         "DRMAJDX_LOC", "RMAJ_LOC", "S_KAPPA_LOC", "DELTA_LOC",
@@ -79,13 +80,16 @@ def make_flux_plot():
 
 def main():
     ketan = pd.read_csv(KETAN_TABLE)
-    jaden_raw = pd.read_csv(MY_TABLE)
-    jaden = normalize_jaden(jaden_raw)
+    ketan["source_db"] = "ketan"
     ketan = ketan[TEAM_COLUMNS]
+    jaden_tables = [
+        normalize_jaden(pd.read_csv(database / "d3d_db_table.csv"), database.name)
+        for database in JADEN_DBS
+    ]
 
     # Keep a copy of Ketan's original individual table beside the combined table.
     shutil.copy2(KETAN_TABLE, MY_DB / "ketan_d3d_db_table.csv")
-    team = pd.concat([ketan, jaden], ignore_index=True)
+    team = pd.concat([ketan, *jaden_tables], ignore_index=True)
     duplicate_key = ["RMIN_LOC", "RLTS_e", "RLTS_i", "RLNS_i", "TAUS_i", "XNUE"]
     duplicated = team.duplicated(duplicate_key, keep=False)
     duplicates = team.loc[duplicated].sort_values(duplicate_key)
@@ -139,7 +143,8 @@ def main():
     plt.close(fig)
 
     make_flux_plot()
-    print(f"Combined {len(ketan)} Ketan + {len(jaden)} Jaden rows = {len(team)} team rows")
+    jaden_count = sum(len(table) for table in jaden_tables)
+    print(f"Combined {len(ketan)} Ketan + {jaden_count} Jaden rows = {len(team)} team rows")
     print(f"Duplicate cases across team tables: {int(duplicated.sum())} rows involved")
     print(f"All-input share inside scan_db min/max ranges: {(~out_of_range.any(axis=1)).mean():.1%}")
     print(f"Outputs saved under {MY_DB}")
