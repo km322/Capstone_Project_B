@@ -18,7 +18,7 @@ In Quarter 1 we built the groundwork: tables of TGLF inputs and fluxes (Task 1),
 
 We use the SAT3 starter database: 43 tokamak plasma cases, each with linear and nonlinear CGYRO simulations plus a matching TGLF run using saturation rule SAT2. It is built on the open SAT3 CGYRO dataset by Dudding et al. (Zenodo record 14505760), with the TGLF runs added by our mentors Jeff Candy and Emily Belli (General Atomics). SAT2 is the older rule; SAT3 is the newer rule that this CGYRO data was originally built to calibrate.
 
-All four archives used below (`SAT3_dataset.tar.gz`, `scan_db.tar`, `scan_db_outside.tar.gz`, `data_d3d.tar.gz`) were provided by our mentors Jeff Candy and Emily Belli (General Atomics) and are shared through the course Google Drive for DSC 180A section D10; if you do not have access, ask the mentors for it. The raw CGYRO part of SAT3 is also public on Zenodo (see References).
+All five archives used below (`SAT3_dataset.tar.gz`, `scan_db.tar`, `scan_db_outside.tar.gz`, `data_d3d.tar.gz`, `task4_d3d.tar`) were provided by our mentors Jeff Candy and Emily Belli (General Atomics) and are shared through the course Google Drive for DSC 180A section D10; if you do not have access, ask the mentors for it. The raw CGYRO part of SAT3 is also public on Zenodo (see References).
 
 Download `SAT3_dataset.tar.gz` (about 170 MB, about 400 MB unpacked). Then, from the repo root:
 
@@ -64,6 +64,15 @@ This gives `data/scan_db_outside/ood_<input>/data/r01 .. r30/tglf_sat2/` (9 sets
 
 `data/` is listed in `.gitignore`, so the dataset is never committed. Do not edit the raw files; work on copies.
 
+Task 4 also uses `task4_d3d.tar`. Unpack it into `data/`:
+
+```bash
+cd data
+tar -xf task4_d3d.tar
+```
+
+This gives `data/task4_d3d/d3d_profile/r020 .. r080/tglf_sat2/input.tglf` (DIII-D shot 128913 at 13 radii, plus `d3d_profile_answers.dat`) and `data/task4_d3d/tools/` (helper scripts). Task 4 runs TGLF itself; the case folders it makes (`d3d_mydb_<seed>/`) also live there.
+
 ## Repository layout
 
 Work is grouped by task, then by person.
@@ -87,6 +96,10 @@ task3/                                   Task 3: uncertainty for the surrogate
   jaden/task3_surrogate_uncertainty.ipynb  ensemble of 10 MLPs with calibrated 90% error bars, results in outputs/
   jaden/Task3_Final_Results.ipynb          summary of jaden/outputs/
   task3_uncertainty.ipynb, .py             Jay's Gaussian-process surrogate with 90% error bars
+task4/                                   Task 4: build a DIII-D TGLF database
+  ketan/make_cases.py                      makes every TGLF case: 3000 with the shared recipe (seed 200184100), plus the NBASIS study
+  ketan/task4_d3d_database.ipynb           checks the profile, collects the database, writes d3d_db_table.csv, trains the CVAE on it plus the 300 NBASIS 4 / 2 cases
+  ketan/investigations/nbasis_effect.ipynb additional investigation: how much the fluxes change between scan_db's NBASIS 4 / 2 and DIII-D's 12 / 12
 papers/                                  papers we build on
 presentation/                            Week 5 check-in slides
 ```
@@ -102,11 +115,39 @@ jupyter lab
 
 `xgboost` is only needed for `task2/jaden/`. Jaden's committed outputs were produced with Python 3.13 (numpy 2.3.5, pandas 2.3.3, scikit-learn 1.7.2, xgboost 3.4.1; see `task2/jaden/outputs/run_summary.json`).
 
+### Running TGLF locally (Task 4)
+
+Task 4 needs a TGLF build. On macOS (Apple silicon) this mirrors the course DataHub recipe with conda-forge compilers:
+
+```bash
+conda create -n gacode -c conda-forge gfortran clang clangxx make curl python fftw openblas mpich
+git clone https://github.com/gafusion/gacode.git ~/github/gacode
+cat > ~/github/gacode.setup <<'EOS'
+export GACODE_PLATFORM=CI_CPU
+export GACODE_ROOT=$HOME/github/gacode
+. $GACODE_ROOT/shared/bin/gacode_setup
+source $GACODE_ROOT/platform/env/env.${GACODE_PLATFORM}
+EOS
+conda activate gacode && source ~/github/gacode.setup
+cd $GACODE_ROOT/tglf && make        # serial; make -j fails on Fortran module order
+```
+
+Then, from `data/task4_d3d/` (with the `gacode` env active and `gacode.setup` sourced):
+
+```bash
+python tools/run_tglf_parallel.py d3d_profile -nproc 13
+python ../../task4/ketan/make_cases.py
+python tools/run_tglf_parallel.py d3d_mydb_200184100/data -nproc 16
+for s in nbasis_study/*; do python tools/run_tglf_parallel.py $s -nproc 16; done
+```
+
+One TGLF run takes about 20 s on one core; the 3000 cases take about 75 minutes on an 18-core M5 Pro (16 at a time).
+
 ## Reproducing the results
 
 Unpack the data as above, then run the tasks in order: Task 1, Task 2 (writes the table Task 3 reads), Task 3. A notebook can be run headless with `jupyter nbconvert --to notebook --execute --inplace <notebook>`.
 
-- **Ketan** (`task*/ketan/`): run each notebook from its own folder; they read the data from `../../data/` (`../../../data/` in `investigations/`). Order: `task1/ketan/introduction_to_data.ipynb`, `task2/ketan/task2_vae_surrogate.ipynb`, `task3/ketan/task3_uncertainty.ipynb`, `task3/ketan/investigations/vae_vs_cvae.ipynb`. Training the 10 CVAEs takes about 2 to 3 minutes on a laptop CPU.
+- **Ketan** (`task*/ketan/`): run each notebook from its own folder; they read the data from `../../data/` (`../../../data/` in `investigations/`). Order: `task1/ketan/introduction_to_data.ipynb`, `task2/ketan/task2_vae_surrogate.ipynb`, `task3/ketan/task3_uncertainty.ipynb`, `task3/ketan/investigations/vae_vs_cvae.ipynb`, then `task4/ketan/task4_d3d_database.ipynb` (after the TGLF runs above). Training the 10 CVAEs takes about 2 to 3 minutes on a laptop CPU.
 - **Jaden** (`task*/jaden/`): the notebooks find the repo root themselves. `task1/jaden/task1_sat3_database.ipynb` reads `data/SAT3_dataset/` (or unpacks `data/SAT3_dataset.tar.gz`). `task2/jaden/task2_tglf_surrogate.ipynb` and `python task2/jaden/benchmark_30_models.py` read `task2/jaden/scan_db_tglf_table.csv`. `task3/jaden/task3_surrogate_uncertainty.ipynb` reads the Task 3 archives from `data/datasets/Task3_TGLF_Uncertainty/` (`scan_db_outside.tar.gz`, `data_d3d.tar.gz`, kept packed), then `Task3_Final_Results.ipynb` summarizes `task3/jaden/outputs/`.
 - **Jay** (`task2/jay/`, `task3/task3_uncertainty.*`): from `task2/jay/`,
 
@@ -137,6 +178,10 @@ Build a surrogate that predicts the TGLF fluxes Q_i, Q_e and Gamma_e from the pl
 ## Task 3
 
 Give the Task 2 surrogate an error bar for every prediction, check on the test set that the 90% intervals hold 90% of TGLF values, test it on `scan_db_outside` (inputs beyond the training ranges), and propagate the input error bars of a DIII-D case through the surrogate (forward UQ), comparing with 300 TGLF runs. `task3/ketan/` trains 10 conditional VAEs (CVAEs) and scales their combined spread on the validation set; its appendix lists 13 TGLF runs (by case number) that break the trend while their neighbours follow it, for a physicist to check. `task3/ketan/investigations/vae_vs_cvae.ipynb` explains why it uses CVAEs instead of the Task 2 VAE, and where the VAE ensemble is still better. Both read `task2/ketan/scan_db_tglf_table.csv`, so run the Task 2 notebook first. `task3/jaden/` uses an ensemble of 10 MLPs and `task3/task3_uncertainty.*` (Jay) a Gaussian process.
+
+## Task 4
+
+Run TGLF on DIII-D shot 128913 at 13 radii and check it against the given answers, then build a database of TGLF runs around that plasma: at each radius, the temperature and density gradients are scaled by 0.6 to 1.4, T_i/T_e by 0.75 to 1.25 and the collision frequency by 0.5 to 2, with everything else kept. Each member uses their own seed; tables are combined into one team database. `task4/ketan/` makes 3000 cases and also trains the Task 3 CVAE ensemble on them plus 300 cases rerun with scan_db's basis functions (features: the five varied inputs, r/a, and NBASIS_MAX / NBASIS_MIN). `task4/ketan/investigations/nbasis_effect.ipynb` shows that scan_db's NBASIS 4 / 2 cuts the core fluxes about 5 times compared with the DIII-D inputs' 12 / 12.
 
 ## References
 
