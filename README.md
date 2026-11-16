@@ -100,8 +100,11 @@ task4/                                   Task 4: build a DIII-D TGLF database
   ketan/make_cases.py                      makes every TGLF case: 3000 with the shared recipe (seed 200184100), plus the NBASIS study
   ketan/task4_d3d_database.ipynb           checks the profile, collects the database, writes d3d_db_table.csv, trains the CVAE on it plus the 300 NBASIS 4 / 2 cases
   ketan/investigations/nbasis_effect.ipynb additional investigation: how much the fluxes change between scan_db's NBASIS 4 / 2 and DIII-D's 12 / 12
+task5/ketan/                             Task 5 (Part A): surrogate.py (shared code), task5_surrogate.ipynb, results/ (trained ensemble, predictions)
+task6/ketan/                             Task 6 (Part B): task6_learning_curve.ipynb, learning.py, results/ (cached sweeps)
+task7/ketan/                             Task 7 (Part C): task7_second_discharge.ipynb, results/
 papers/                                  papers we build on
-presentation/                            Week 5 check-in slides
+presentation/                            Week 5 check-in slides; Capstone_1B_Task4_5.key/.pdf (Tasks 4 and 5, built by task4_5/make_figures.py and build_keynote.py)
 ```
 
 ## Setup
@@ -182,6 +185,18 @@ Give the Task 2 surrogate an error bar for every prediction, check on the test s
 ## Task 4
 
 Run TGLF on DIII-D shot 128913 at 13 radii and check it against the given answers, then build a database of TGLF runs around that plasma: at each radius, the temperature and density gradients are scaled by 0.6 to 1.4, T_i/T_e by 0.75 to 1.25 and the collision frequency by 0.5 to 2, with everything else kept. Each member uses their own seed; tables are combined into one team database. `task4/ketan/` makes 3000 cases and also trains the Task 3 CVAE ensemble on them plus 300 cases rerun with scan_db's basis functions (features: the five varied inputs, r/a, and NBASIS_MAX / NBASIS_MIN). `task4/ketan/investigations/nbasis_effect.ipynb` shows that scan_db's NBASIS 4 / 2 cuts the core fluxes about 5 times compared with the DIII-D inputs' 12 / 12.
+
+## Tasks 5-7
+
+Turn the team's DIII-D database (`task4/team_d3d_db_table.csv`) into a surrogate for Q_e, Q_i and Gamma_e with an error bar on every prediction (Part A), find how many TGLF runs are enough (Part B), and test it on a second DIII-D discharge (Part C). `task5/ketan/` trains a 10-CVAE ensemble (Task 4 settings) with calibrated 90% bars and compares it with linear and polynomial baselines; Team A's table (`task4/team_a_d3d_database.csv`) is held out as the varied test set, together with the 12 radii in `data/d3d_profile_test/`. `task6/ketan/` makes the learning curve, the network-size sweep and the error by radius and input; its sweeps are cached in `results/`. `task7/ketan/` compares the second discharge's inputs with the database and predicts its fluxes; no answers file exists yet, so the comparison cell runs once one appears. The notebooks were run on the team table before the Mac mini's 10,000 cases were merged (10,000 cases); rerun them to use all 20,000. No new TGLF runs were made for them; the cases they still need (the varied test set, the second discharge's answers, wider ranges, q and shear, and an NBASIS 12 vs 16 check) are made by `task5/ketan/make_test_cases.py` and run on the Mac mini with `zsh task5/ketan/run_test_cases.sh`, which writes one `d3d_db_table.csv` per set in `task5/ketan/mac_mini_tests/`.
+
+Run the notebooks in order (Task 5 first; Tasks 6 and 7 import `task5/ketan/surrogate.py` and Task 7 loads its trained ensemble) with the Anaconda Python, since Homebrew's `jupyter` kernel has no numpy:
+
+```bash
+/opt/homebrew/anaconda3/bin/python -m nbconvert --to notebook --execute --inplace task5_surrogate.ipynb
+```
+
+The slides are rebuilt with `python presentation/task4_5/make_figures.py` and `python presentation/task4_5/build_keynote.py` (needs Keynote).
 
 ## References
 

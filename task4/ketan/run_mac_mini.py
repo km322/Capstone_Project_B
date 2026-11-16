@@ -5,6 +5,7 @@ Run TGLF on the Mac mini cases, crash-safe, and collect the results.
     python task4/ketan/run_mac_mini.py            # usually started by run_mac_mini.sh
     python task4/ketan/run_mac_mini.py -nproc 8   # a different number of cases at once
     python task4/ketan/run_mac_mini.py --allow-failed   # merge even if some cases keep failing
+    python task4/ketan/run_mac_mini.py --db task5/ketan/mac_mini_tests/test_varied   # another case folder (never merged)
 
 Each case folder is the record of its own result. A case counts as finished only when its
 out.tglf.gbflux and input.tglf.gen read back complete; anything else is wiped and run again,
@@ -14,7 +15,8 @@ so a crash, a reboot or a kill at any moment loses at most the cases that were r
                                     finished cases, and at the end; always written to a temporary
                                     file first and then renamed, so it is never half-written
     task4/team_d3d_db_table.csv     once every case is finished, the Mac mini rows are added
-                                    (any earlier Mac mini rows are replaced, so merging twice is safe)
+                                    (any earlier Mac mini rows are replaced, so merging twice is safe);
+                                    only for the default database, never for a --db test set
 """
 import argparse
 import math
@@ -40,7 +42,7 @@ MEMBER = "ketan"
 DNAME = "tglf_sat2"
 SAVE_EVERY = 100
 ATTEMPTS = 3
-CPU_SHARE = 0.6
+CPU_SHARE = 0.8
 
 SCALAR_PARAMS = ["NS", "XNUE", "RMIN_LOC", "KAPPA_LOC", "Q_LOC", "Q_PRIME_LOC", "DRMAJDX_LOC",
                  "RMAJ_LOC", "S_KAPPA_LOC", "DELTA_LOC", "S_DELTA_LOC", "NBASIS_MAX", "NBASIS_MIN"]
@@ -158,12 +160,18 @@ def merge_into_team(table):
 
 
 def main():
+    global DB, TABLE
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("-nproc", type=int, default=max(1, int(CPU_SHARE * os.cpu_count())),
-                    help=f"cases to run at once (default: {CPU_SHARE * 100:.0f} percent of the cores)")
+                    help=f"cases to run at once (default and maximum: {CPU_SHARE * 100:.0f} percent of the cores)")
     ap.add_argument("--timeout", type=int, default=3600, help="seconds before one TGLF run is stopped (default 3600)")
+    ap.add_argument("--db", type=Path, default=DB, help="case folder with cases.csv and data/ (default: the 10,000-case database)")
     ap.add_argument("--allow-failed", action="store_true", help="merge into the team table even if some cases failed")
     args = ap.parse_args()
+    args.nproc = min(args.nproc, max(1, int(CPU_SHARE * os.cpu_count())))
+    merge = args.db.resolve() == DB
+    DB = args.db.resolve()
+    TABLE = DB / "d3d_db_table.csv"
     if shutil.which("tglf") is None:
         raise SystemExit("tglf not found on PATH (activate the gacode env and source gacode.setup)")
     leftover = subprocess.run(["pgrep", "-x", "tglf"], capture_output=True, text=True).stdout.split()
@@ -171,7 +179,7 @@ def main():
         raise SystemExit(f"{len(leftover)} TGLF processes from an earlier run are still going and would write into the "
                          "same case folders; wait for them or stop them with:  pkill -x tglf")
     if not (DB / "cases.csv").is_file():
-        raise SystemExit(f"{DB / 'cases.csv'} not found; run make_mac_mini_cases.py first")
+        raise SystemExit(f"{DB / 'cases.csv'} not found; make the cases first")
 
     cases = pd.read_csv(DB / "cases.csv", index_col="case")
     folders = {case: DB / "data" / case / DNAME for case in cases.index}
@@ -230,7 +238,9 @@ def main():
             "rerun to retry them")
     elif (DB / "failed.txt").exists():
         (DB / "failed.txt").unlink()
-    if len(rows) == len(cases) or (args.allow_failed and rows):
+    if not merge:
+        log(f"test set, not merged into the team table: {TABLE.relative_to(REPO)}")
+    elif len(rows) == len(cases) or (args.allow_failed and rows):
         merge_into_team(build_table(rows, cases))
     else:
         log("team table not changed until every case is finished (or use --allow-failed)")

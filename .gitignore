@@ -24,3 +24,9 @@ report/*.synctex.gz
 report/*.toc
 report/*.xdv
 report/*.thm
+
+# regenerated outputs of Tasks 5-7 (run task5_surrogate.ipynb first; slides: presentation/task4_5/*.py)
+task5/ketan/results/
+task7/ketan/results/
+presentation/task4_5/figures/
+task5/ketan/mac_mini_tests/*/cases.csv
