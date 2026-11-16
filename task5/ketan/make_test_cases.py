@@ -11,9 +11,10 @@ run_tglf.py runs them. Needs only numpy and pandas, so it runs in the gacode env
                   Task 4 recipe and ranges, new seed. Never train on these.
     second        Part C: the second discharge's 13 radii exactly as given (its TGLF answers).
     second_varied Part C: the Task 4 recipe around the second discharge's own 13 radii (a varied test set for it).
-    nbasis_check  Part B: the same Task 4-recipe inputs at NBASIS 12 / 12 (the maximum, as in the database) and at
-                  TGLF's default 4 / 2 (cases c0001 - c0390 and c0391 - c0780), to measure how much the
-                  resolution moves the fluxes here.
+    nbasis_check  Part B: the same Task 4-recipe inputs at NBASIS 12 / 12 and at 16 / 16 (cases c0001 - c0390
+                  and c0391 - c0780), to measure how much TGLF's own numerical settings move the fluxes here.
+    nbasis_default  Part B: nbasis_check's c0001 - c0390 inputs again at TGLF's default NBASIS 4 / 2 (same case
+                  numbers), to measure how much the default resolution moves the fluxes against 12 / 12.
     wide          Part C: the 13 database radii with ranges widened to cover the second discharge.
     wide_qs       Part C: as wide, and q and shear varied too (Q_PRIME_LOC = s * (q / r)^2).
 
@@ -32,7 +33,8 @@ PROFILE_DIR = DATA / "task4_d3d" / "d3d_profile"
 TEST_DIR = DATA / "d3d_profile_test"
 SECOND_DIR = DATA / "d3d_profile_second"
 OUT = Path(__file__).resolve().parent / "mac_mini_tests"
-NBASIS_CHECK = [(4, 2)]
+NBASIS_CHECK = [(16, 16)]
+NBASIS_DEFAULT = (4, 2)
 SEEDS = {"test_varied": 200184101, "wide": 200184102, "wide_qs": 200184103, "second_varied": 200184104, "nbasis_check": 200184105}
 RECIPE = {"f_Te": (0.6, 1.4), "f_Ti": (0.6, 1.4), "f_n": (0.6, 1.4), "f_tau": (0.75, 1.25), "f_nu": (0.5, 2.0)}
 WIDE = {"f_Te": (0.4, 1.4), "f_Ti": (0.5, 1.4), "f_n": (0.03, 1.4), "f_tau": (0.75, 1.4), "f_nu": (0.5, 3.0)}
@@ -148,6 +150,16 @@ def make_nbasis_set(bases, n_per_radius):
     return cases, pd.concat(tables, ignore_index=True)
 
 
+def make_default_set(bases, n_per_radius):
+    """nbasis_check's NBASIS 12 / 12 inputs with only NBASIS changed to TGLF's default, same case numbers."""
+    cases, table = make_set("nbasis_check", bases, n_per_radius, RECIPE)
+    nmax, nmin = NBASIS_DEFAULT
+    for k, (name, text) in enumerate(list(cases.items())):
+        cases[name] = set_values(text, {"NBASIS_MAX": nmax, "NBASIS_MIN": nmin})
+        check(cases[name], bases[table.loc[k, "radius"]], table.loc[k, list(RECIPE)].to_dict(), RECIPE, NBASIS_DEFAULT)
+    return cases, table.assign(NBASIS_MAX=nmax, NBASIS_MIN=nmin)
+
+
 def write_set(name, cases, table):
     folder = OUT / name
     written = kept = 0
@@ -169,7 +181,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--n-test", type=int, default=100, help="cases per test radius (default 100, brief: 20+)")
     ap.add_argument("--n-second", type=int, default=40, help="cases per second-discharge radius, second_varied (default 40)")
-    ap.add_argument("--n-nbasis", type=int, default=30, help="input sets per radius for nbasis_check, each run at 12 / 12 and 4 / 2 (default 30)")
+    ap.add_argument("--n-nbasis", type=int, default=30, help="input sets per radius for nbasis_check, each run at 12 / 12 and 16 / 16, and again at 4 / 2 in nbasis_default (default 30)")
     ap.add_argument("--n-wide", type=int, default=400, help="cases per database radius, wide set (default 400)")
     ap.add_argument("--n-qs", type=int, default=600, help="cases per database radius, wide + q and shear set (default 600)")
     args = ap.parse_args()
@@ -185,6 +197,7 @@ def main():
         "test_varied": lambda: make_set("test_varied", base_inputs(TEST_DIR), args.n_test, RECIPE),
         "second_varied": lambda: make_set("second_varied", second, args.n_second, RECIPE),
         "nbasis_check": lambda: make_nbasis_set(profile, args.n_nbasis),
+        "nbasis_default": lambda: make_default_set(profile, args.n_nbasis),
         "wide": lambda: make_set("wide", profile, args.n_wide, WIDE),
         "wide_qs": lambda: make_set("wide_qs", profile, args.n_qs, {**WIDE, **QS}),
     }

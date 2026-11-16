@@ -30,7 +30,7 @@ import numpy as np
 import pandas as pd
 
 TESTS = Path(__file__).resolve().parent / "mac_mini_tests"
-SETS = ["second", "test_varied", "second_varied", "nbasis_check", "wide", "wide_qs"]
+SETS = ["second", "test_varied", "second_varied", "nbasis_check", "wide", "wide_qs", "nbasis_default"]
 DNAME = "tglf_sat2"
 SAVE_EVERY = 100
 ATTEMPTS = 3
