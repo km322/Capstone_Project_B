@@ -21,15 +21,15 @@ Every case is checked before anything is written. Inputs that already exist are 
 but the script stops if one differs from what the recipe gives.
 """
 import argparse
-import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from surrogate import PROFILE_DIR, SECOND_DIR, TEST_DIR
-
+DATA = Path(__file__).resolve().parents[2] / "data"
+PROFILE_DIR = DATA / "task4_d3d" / "d3d_profile"
+TEST_DIR = DATA / "d3d_profile_test"
+SECOND_DIR = DATA / "d3d_profile_second"
 OUT = Path(__file__).resolve().parent / "mac_mini_tests"
 SEEDS = {"test_varied": 200184101, "wide": 200184102, "wide_qs": 200184103, "second_varied": 200184104, "nbasis_check": 200184105}
 RECIPE = {"f_Te": (0.6, 1.4), "f_Ti": (0.6, 1.4), "f_n": (0.6, 1.4), "f_tau": (0.75, 1.25), "f_nu": (0.5, 2.0)}
@@ -170,6 +170,10 @@ def main():
     ap.add_argument("--n-wide", type=int, default=400, help="cases per database radius, wide set (default 400)")
     ap.add_argument("--n-qs", type=int, default=600, help="cases per database radius, wide + q and shear set (default 600)")
     args = ap.parse_args()
+    missing = [str(d) for d in (PROFILE_DIR, TEST_DIR, SECOND_DIR) if not any(d.glob("r*/tglf_sat2/input.tglf"))]
+    if missing:
+        raise SystemExit("no rXXX/tglf_sat2/input.tglf in: " + ", ".join(missing) + "\nunpack task4_d3d.tar, d3d_profile_test.tar and "
+                         "d3d_profile_193870.tar into data/ first")
     OUT.mkdir(exist_ok=True)
     profile = base_inputs(PROFILE_DIR)
     second = base_inputs(SECOND_DIR)
