@@ -6,8 +6,8 @@ Make the 10,000 extra DIII-D TGLF cases for the overnight Mac mini run.
 
 Same recipe and seed as make_cases.py (seed 200184100). The random stream is continued:
 make_cases.py used draws 1 - 3000, these are draws 3001 - 13000, so no case repeats an
-existing one. The only other change is a higher resolution, NBASIS_MAX = NBASIS_MIN = NBASIS,
-the first setting where the mid-radius heat fluxes stay within about 8% of NBASIS 32.
+existing one. NBASIS_MAX = NBASIS_MIN = 12, as in the team database and every answers file
+(an earlier run at NBASIS 24 is kept in d3d_macmini_200184100_n24 as a resolution check).
 
 Writes data/task4_d3d/d3d_macmini_200184100/data/cNNNNN/tglf_sat2/input.tglf and cases.csv.
 Every case is checked before anything is written. Inputs that already exist are left alone
@@ -27,7 +27,7 @@ from d3d_profile import Profile, read_values, set_values
 SEED = 200184100
 N_DONE = 3000
 N_NEW = 10000
-NBASIS = 24
+NBASIS = 12
 OUT = TASK4 / f"d3d_macmini_{SEED}"
 VARIED = ["RLTS_1", "RLTS_2", "RLNS_1", "RLNS_2", "TAUS_2", "XNUE"]
 FACTOR_RANGES = {"f_Te": (0.6, 1.4), "f_Ti": (0.6, 1.4), "f_n": (0.6, 1.4), "f_tau": (0.75, 1.25), "f_nu": (0.5, 2.0)}
