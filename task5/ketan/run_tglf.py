@@ -180,7 +180,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("sets", nargs="*", default=SETS, help=f"sets in {TESTS.name}/ to run, in order (default: {' '.join(SETS)})")
     cap = max(1, int(CPU_SHARE * os.cpu_count()))
-    ap.add_argument("-nproc", type=int, default=cap, help=f"cases at once (default and maximum: {cap}, {CPU_SHARE:.0%} of the cores)")
+    ap.add_argument("-nproc", type=int, default=cap, help=f"cases at once (default and maximum: {cap}, {CPU_SHARE * 100:.0f}%% of the cores)")
     ap.add_argument("--timeout", type=int, default=3600, help="seconds before one TGLF run is stopped (default 3600)")
     args = ap.parse_args()
     nproc = min(args.nproc, cap)
