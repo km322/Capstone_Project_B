@@ -11,8 +11,9 @@ run_tglf.py runs them. Needs only numpy and pandas, so it runs in the gacode env
                   Task 4 recipe and ranges, new seed. Never train on these.
     second        Part C: the second discharge's 13 radii exactly as given (its TGLF answers).
     second_varied Part C: the Task 4 recipe around the second discharge's own 13 radii (a varied test set for it).
-    nbasis_check  Part B: the same Task 4-recipe inputs at NBASIS 12 / 12 and at 16 / 16 (cases c0001 - c0390
-                  and c0391 - c0780), to measure how much TGLF's own numerical settings move the fluxes here.
+    nbasis_check  Part B: the same Task 4-recipe inputs at NBASIS 12 / 12, 16 / 16 and 4 / 2 (TGLF's default and
+                  scan_db's setting; cases c0001 - c0390, c0391 - c0780, c0781 - c1170), to measure how much
+                  TGLF's own numerical settings move the fluxes here.
     wide          Part C: the 13 database radii with ranges widened to cover the second discharge.
     wide_qs       Part C: as wide, and q and shear varied too (Q_PRIME_LOC = s * (q / r)^2).
 
@@ -31,6 +32,7 @@ PROFILE_DIR = DATA / "task4_d3d" / "d3d_profile"
 TEST_DIR = DATA / "d3d_profile_test"
 SECOND_DIR = DATA / "d3d_profile_second"
 OUT = Path(__file__).resolve().parent / "mac_mini_tests"
+NBASIS_CHECK = [(16, 16), (4, 2)]
 SEEDS = {"test_varied": 200184101, "wide": 200184102, "wide_qs": 200184103, "second_varied": 200184104, "nbasis_check": 200184105}
 RECIPE = {"f_Te": (0.6, 1.4), "f_Ti": (0.6, 1.4), "f_n": (0.6, 1.4), "f_tau": (0.75, 1.25), "f_nu": (0.5, 2.0)}
 WIDE = {"f_Te": (0.4, 1.4), "f_Ti": (0.5, 1.4), "f_n": (0.03, 1.4), "f_tau": (0.75, 1.4), "f_nu": (0.5, 3.0)}
@@ -91,10 +93,10 @@ def vary(text, f):
     return set_values(text, new)
 
 
-def check(text, base_text, f, ranges, nbasis=12):
+def check(text, base_text, f, ranges, nbasis=(12, 12)):
     """Raise if a case changed anything outside the recipe or breaks a physical limit."""
     new, ref = parse(text), parse(base_text)
-    changed = {k for k in ref if new[k] != ref[k]} - ({"NBASIS_MAX", "NBASIS_MIN"} if nbasis != 12 else set())
+    changed = {k for k in ref if new[k] != ref[k]} - {"NBASIS_MAX", "NBASIS_MIN"}
     problems = []
     if new.keys() != ref.keys() or not changed <= CHANGED:
         problems.append(f"unexpected inputs changed: {sorted(changed - CHANGED)}")
@@ -106,8 +108,8 @@ def check(text, base_text, f, ranges, nbasis=12):
         problems.append("non-positive input")
     if "f_s" in f and not np.isclose(shear(new), f["f_s"] * shear(ref), rtol=1e-4):
         problems.append("shear not as drawn")
-    if new["NBASIS_MAX"] != nbasis or new["NBASIS_MIN"] != nbasis:
-        problems.append(f"NBASIS is not {nbasis} / {nbasis}")
+    if (new["NBASIS_MAX"], new["NBASIS_MIN"]) != nbasis:
+        problems.append(f"NBASIS is not {nbasis[0]} / {nbasis[1]}")
     if problems:
         raise SystemExit("recipe check failed: " + "; ".join(problems))
 
@@ -131,18 +133,19 @@ def make_set(name, bases, n_per_radius, ranges):
     return cases, pd.DataFrame(rows)
 
 
-def make_nbasis_set(bases, n_per_radius, nbasis=16):
-    """Task 4-recipe cases at NBASIS 12, then the same inputs again at NBASIS nbasis."""
+def make_nbasis_set(bases, n_per_radius):
+    """Task 4-recipe cases at NBASIS 12 / 12, then the same inputs again at each setting in NBASIS_CHECK."""
     cases, table = make_set("nbasis_check", bases, n_per_radius, RECIPE)
-    n = len(cases)
-    for k, (case, text) in enumerate(list(cases.items())):
-        again = set_values(text, {"NBASIS_MAX": nbasis, "NBASIS_MIN": nbasis})
-        base = bases[table.loc[k, "radius"]]
-        check(again, base, table.loc[k, list(RECIPE)].to_dict(), RECIPE, nbasis)
-        cases[f"c{n + k + 1:04d}"] = again
-    table = pd.concat([table.assign(NBASIS=12), table.assign(NBASIS=nbasis, case=[f"c{n + k + 1:04d}" for k in range(n)])],
-                      ignore_index=True)
-    return cases, table
+    n, first = len(cases), list(cases.values())
+    tables = [table.assign(NBASIS_MAX=12, NBASIS_MIN=12)]
+    for j, (nmax, nmin) in enumerate(NBASIS_CHECK, 1):
+        names = [f"c{j * n + k + 1:04d}" for k in range(n)]
+        for k, (name, text) in enumerate(zip(names, first)):
+            again = set_values(text, {"NBASIS_MAX": nmax, "NBASIS_MIN": nmin})
+            check(again, bases[table.loc[k, "radius"]], table.loc[k, list(RECIPE)].to_dict(), RECIPE, (nmax, nmin))
+            cases[name] = again
+        tables.append(table.assign(NBASIS_MAX=nmax, NBASIS_MIN=nmin, case=names))
+    return cases, pd.concat(tables, ignore_index=True)
 
 
 def write_set(name, cases, table):
@@ -166,7 +169,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--n-test", type=int, default=100, help="cases per test radius (default 100, brief: 20+)")
     ap.add_argument("--n-second", type=int, default=40, help="cases per second-discharge radius, second_varied (default 40)")
-    ap.add_argument("--n-nbasis", type=int, default=30, help="input sets per radius for nbasis_check, each run twice (default 30)")
+    ap.add_argument("--n-nbasis", type=int, default=30, help="input sets per radius for nbasis_check, each run at 3 settings (default 30)")
     ap.add_argument("--n-wide", type=int, default=400, help="cases per database radius, wide set (default 400)")
     ap.add_argument("--n-qs", type=int, default=600, help="cases per database radius, wide + q and shear set (default 600)")
     args = ap.parse_args()
