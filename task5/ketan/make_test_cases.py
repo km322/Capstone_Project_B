@@ -10,6 +10,8 @@ run_tglf.py runs them. Needs only numpy and pandas, so it runs in the gacode env
     test_varied   Part A: the brief's varied test set. Each of the 12 test radii in d3d_profile_test with the
                   Task 4 recipe and ranges, new seed. Never train on these.
     second        Part C: the second discharge's 13 radii exactly as given (its TGLF answers).
+    answers_check The 13 profile radii and 12 test radii exactly as given, to check this TGLF against both
+                  answer files (cases c0001 - c0013 and c0014 - c0025).
     second_varied Part C: the Task 4 recipe around the second discharge's own 13 radii (a varied test set for it).
     nbasis_check  Part B: the same Task 4-recipe inputs at NBASIS 12 / 12 and at 16 / 16 (cases c0001 - c0390
                   and c0391 - c0780), to measure how much TGLF's own numerical settings move the fluxes here.
@@ -200,6 +202,7 @@ def main():
         "nbasis_default": lambda: make_default_set(profile, args.n_nbasis),
         "wide": lambda: make_set("wide", profile, args.n_wide, WIDE),
         "wide_qs": lambda: make_set("wide_qs", profile, args.n_qs, {**WIDE, **QS}),
+        "answers_check": lambda: make_set("answers_check", {**profile, **base_inputs(TEST_DIR)}, 1, {}),
     }
     total = 0
     for name, make in sets.items():
