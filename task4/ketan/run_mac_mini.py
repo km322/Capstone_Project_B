@@ -3,14 +3,14 @@
 Run TGLF on the Mac mini cases, crash-safe, and collect the results.
 
     python task4/ketan/run_mac_mini.py            # usually started by run_mac_mini.sh
-    python task4/ketan/run_mac_mini.py -nproc 8   # fewer cases at once
+    python task4/ketan/run_mac_mini.py -nproc 8   # a different number of cases at once
     python task4/ketan/run_mac_mini.py --allow-failed   # merge even if some cases keep failing
 
 Each case folder is the record of its own result. A case counts as finished only when its
 out.tglf.gbflux and input.tglf.gen read back complete; anything else is wiped and run again,
 so a crash, a reboot or a kill at any moment loses at most the cases that were running.
 
-    task4/ketan/mac_mini_data.csv   rebuilt from the case folders at start, every SAVE_EVERY
+    <DB>/d3d_db_table.csv           rebuilt from the case folders at start, every SAVE_EVERY
                                     finished cases, and at the end; always written to a temporary
                                     file first and then renamed, so it is never half-written
     task4/team_d3d_db_table.csv     once every case is finished, the Mac mini rows are added
@@ -33,13 +33,14 @@ import pandas as pd
 
 REPO = Path(__file__).resolve().parents[2]
 SEED = 200184100
-DB = REPO / "data" / "task4_d3d" / f"d3d_macmini_{SEED}"
-TABLE = REPO / "task4" / "ketan" / "mac_mini_data.csv"
+DB = REPO / "task4" / "ketan" / f"d3d_macmini_{SEED}"
+TABLE = DB / "d3d_db_table.csv"
 TEAM = REPO / "task4" / "team_d3d_db_table.csv"
 MEMBER = "ketan"
 DNAME = "tglf_sat2"
 SAVE_EVERY = 100
 ATTEMPTS = 3
+CPU_SHARE = 0.6
 
 SCALAR_PARAMS = ["NS", "XNUE", "RMIN_LOC", "KAPPA_LOC", "Q_LOC", "Q_PRIME_LOC", "DRMAJDX_LOC",
                  "RMAJ_LOC", "S_KAPPA_LOC", "DELTA_LOC", "S_DELTA_LOC", "NBASIS_MAX", "NBASIS_MIN"]
@@ -158,7 +159,8 @@ def merge_into_team(table):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("-nproc", type=int, default=os.cpu_count(), help="cases to run at once (default: all cores)")
+    ap.add_argument("-nproc", type=int, default=max(1, int(CPU_SHARE * os.cpu_count())),
+                    help=f"cases to run at once (default: {CPU_SHARE * 100:.0f} percent of the cores)")
     ap.add_argument("--timeout", type=int, default=3600, help="seconds before one TGLF run is stopped (default 3600)")
     ap.add_argument("--allow-failed", action="store_true", help="merge into the team table even if some cases failed")
     args = ap.parse_args()
