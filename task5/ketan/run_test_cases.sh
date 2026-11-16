@@ -1,26 +1,18 @@
 #!/bin/zsh
-# Make (or check) the Tasks 5-7 test cases and run them on the Mac mini in the background, one set after another.
-#   zsh task5/ketan/run_test_cases.sh            80% of the cores (also the maximum), at low priority (nice 10)
-#   zsh task5/ketan/run_test_cases.sh -nproc 8   8 at once
-# Order: second (13), test_varied (1200), second_varied (520), nbasis_check (780), wide (5200), wide_qs (7800).
-# About 9 hours at 8 at a time. Rerunning resumes; finished cases are kept. Stop: pkill -f run_mac_mini.py; pkill -x tglf
+# Make the Tasks 5-7 test cases and run TGLF on all of them in the background (about 9 hours at 8 at a time).
+#   zsh task5/ketan/run_test_cases.sh                  every set, 80% of the cores, at low priority
+#   zsh task5/ketan/run_test_cases.sh second -nproc 4  arguments are passed on to run_tglf.py
 # Progress: tail -f task5/ketan/mac_mini_tests/run.log
+# Stop: pkill -f run_tglf.py (finished cases are kept; run this script again to resume)
 set -e
-REPO=${0:A:h:h:h}
-TESTS=$REPO/task5/ketan/mac_mini_tests
+cd "${0:A:h:h:h}"
 source "$(conda info --base)/etc/profile.d/conda.sh"
 conda activate gacode
 source ~/github/gacode.setup
-if pgrep -f "task4/ketan/run_mac_mini.py" > /dev/null; then
-    echo "already running; progress: tail -f $TESTS/run.log"
+if pgrep -f "task5/ketan/run_tglf.py" > /dev/null; then
+    echo "already running; progress: tail -f task5/ketan/mac_mini_tests/run.log"
     exit 1
 fi
-cd "$REPO"
 python task5/ketan/make_test_cases.py
-EXTRA=${(j: :)${(q)@}}
-nohup nice -n 10 caffeinate -i -s zsh -c "
-    for s in second test_varied second_varied nbasis_check wide wide_qs; do
-        python -u task4/ketan/run_mac_mini.py --db $TESTS/\$s $EXTRA || exit 1
-    done
-" >> "$TESTS/run.log" 2>&1 &
-echo "started (pid $!); progress: tail -f $TESTS/run.log"
+nohup nice -n 10 caffeinate -i -s python -u task5/ketan/run_tglf.py "$@" >> task5/ketan/mac_mini_tests/run.log 2>&1 &
+echo "started (pid $!); progress: tail -f task5/ketan/mac_mini_tests/run.log"

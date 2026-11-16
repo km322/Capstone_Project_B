@@ -4,8 +4,8 @@ Make the TGLF cases that Tasks 5-7 still need, for a Mac mini run.
 
     python task5/ketan/make_test_cases.py
 
-Writes task5/ketan/mac_mini_tests/<set>/data/cNNNN/tglf_sat2/input.tglf and <set>/cases.csv (same layout as
-task4/ketan/d3d_macmini_200184100/, so task4/ketan/run_mac_mini.py --db <set> runs them; data/ is gitignored):
+Writes task5/ketan/mac_mini_tests/<set>/data/cNNNN/tglf_sat2/input.tglf and <set>/cases.csv (both gitignored);
+run_tglf.py runs them. Needs only numpy and pandas, so it runs in the gacode env.
 
     test_varied   Part A: the brief's varied test set. Each of the 12 test radii in d3d_profile_test with the
                   Task 4 recipe and ranges, new seed. Never train on these.
@@ -57,6 +57,19 @@ def set_values(text, values):
     return "\n".join(lines) + "\n"
 
 
+def parse(text):
+    """Every numeric 'KEY = value' line of input.tglf text."""
+    values = {}
+    for line in text.splitlines():
+        if " = " in line:
+            key, value = (part.strip() for part in line.split(" = ", 1))
+            try:
+                values[key] = float(value)
+            except ValueError:
+                pass
+    return values
+
+
 def draw(rng, ranges):
     """One factor per range, uniform or uniform in log10."""
     return {k: 10 ** rng.uniform(np.log10(lo), np.log10(hi)) if k in LOG_UNIFORM else rng.uniform(lo, hi)
@@ -76,19 +89,6 @@ def vary(text, f):
         q, s = f["f_q"] * b["Q_LOC"], f["f_s"] * shear(b)
         new.update({"Q_LOC": q, "Q_PRIME_LOC": s * (q / b["RMIN_LOC"]) ** 2})
     return set_values(text, new)
-
-
-def parse(text):
-    """Every numeric 'KEY = value' line of input.tglf text."""
-    values = {}
-    for line in text.splitlines():
-        if " = " in line:
-            key, value = (part.strip() for part in line.split(" = ", 1))
-            try:
-                values[key] = float(value)
-            except ValueError:
-                pass
-    return values
 
 
 def check(text, base_text, f, ranges, nbasis=12):

@@ -30,3 +30,5 @@ task5/ketan/results/
 task7/ketan/results/
 presentation/task4_5/figures/
 task5/ketan/mac_mini_tests/*/cases.csv
+task5/ketan/mac_mini_tests/*/*.tmp
+task5/ketan/mac_mini_tests/run.log
