@@ -30,13 +30,13 @@ import numpy as np
 import pandas as pd
 
 TESTS = Path(__file__).resolve().parent / "mac_mini_tests"
-SETS = ["second", "test_varied", "second_varied", "nbasis_check", "wide", "wide_qs", "nbasis_default", "answers_check"]
+SETS = ["second", "test_varied", "second_varied", "nbasis_check", "wide", "wide_qs", "nbasis_default", "answers_check", "general"]
 DNAME = "tglf_sat2"
 SAVE_EVERY = 100
 ATTEMPTS = 3
 CPU_SHARE = 0.8
 
-SCALAR_PARAMS = ["NS", "XNUE", "RMIN_LOC", "KAPPA_LOC", "Q_LOC", "Q_PRIME_LOC", "DRMAJDX_LOC",
+SCALAR_PARAMS = ["NS", "XNUE", "BETAE", "ZEFF", "VEXB_SHEAR", "RMIN_LOC", "KAPPA_LOC", "Q_LOC", "Q_PRIME_LOC", "DRMAJDX_LOC",
                  "RMAJ_LOC", "S_KAPPA_LOC", "DELTA_LOC", "S_DELTA_LOC", "NBASIS_MAX", "NBASIS_MIN"]
 SPECIES_PARAMS = ["MASS", "ZS", "TAUS", "AS", "RLTS", "RLNS"]
 
@@ -121,11 +121,11 @@ def run_case(folder, timeout):
 
 
 def build_table(rows, cases):
-    """The finished rows as a team-style table, with each case's radius and drawn factors."""
+    """The finished rows as a team-style table, with each case's radius (or isotope) and drawn factors."""
     table = pd.DataFrame.from_dict(rows, orient="index").sort_index()
     table.index.name = "case"
     table["SHEAR"] = table["Q_PRIME_LOC"] * (table["RMIN_LOC"] / table["Q_LOC"]) ** 2
-    info = ["radius", "r_over_a"] + [c for c in cases.columns if c.startswith("f_")]
+    info = [c for c in cases.columns if c in ("radius", "r_over_a", "isotope") or c.startswith("f_")]
     return table.join(cases[info])
 
 

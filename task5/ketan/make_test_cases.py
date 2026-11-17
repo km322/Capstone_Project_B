@@ -19,6 +19,11 @@ run_tglf.py runs them. Needs only numpy and pandas, so it runs in the gacode env
                   numbers), to measure how much the default resolution moves the fluxes against 12 / 12.
     wide          Part C: the 13 database radii with ranges widened to cover the second discharge.
     wide_qs       Part C: as wide, and q and shear varied too (Q_PRIME_LOC = s * (q / r)^2).
+    general       A general TGLF database: 18 inputs drawn together over a box spanning both discharges plus a
+                  margin (GENERAL), r/a continuous, as a Latin hypercube; beta, Zeff, ExB shear and isotope are
+                  fixed in both discharges, so their ranges are physical estimates. Every other input, including
+                  the TGLF settings (NBASIS 12 / 12, SAT_RULE 2), comes from the r/a = 0.50 profile input.
+                  The design depends on --n-general: changing it changes every case (delete general/ first).
 
 Sizes are options (see --help). Raising one keeps every existing case and only appends new ones.
 Every case is checked before anything is written. Inputs that already exist are left alone (rerunning is safe),
@@ -37,12 +42,22 @@ SECOND_DIR = DATA / "d3d_profile_second"
 OUT = Path(__file__).resolve().parent / "mac_mini_tests"
 NBASIS_CHECK = [(16, 16)]
 NBASIS_DEFAULT = (4, 2)
-SEEDS = {"test_varied": 200184101, "wide": 200184102, "wide_qs": 200184103, "second_varied": 200184104, "nbasis_check": 200184105}
+SEEDS = {"test_varied": 200184101, "wide": 200184102, "wide_qs": 200184103, "second_varied": 200184104, "nbasis_check": 200184105,
+         "general": 200184106}
 RECIPE = {"f_Te": (0.6, 1.4), "f_Ti": (0.6, 1.4), "f_n": (0.6, 1.4), "f_tau": (0.75, 1.25), "f_nu": (0.5, 2.0)}
 WIDE = {"f_Te": (0.4, 1.4), "f_Ti": (0.5, 1.4), "f_n": (0.03, 1.4), "f_tau": (0.75, 1.4), "f_nu": (0.5, 3.0)}
 QS = {"f_q": (0.6, 1.2), "f_s": (0.4, 2.5)}
 LOG_UNIFORM = {"f_nu", "f_n", "f_s"}
 CHANGED = {"RLTS_1", "RLTS_2", "RLNS_1", "RLNS_2", "TAUS_2", "XNUE", "Q_LOC", "Q_PRIME_LOC"}
+GENERAL = {
+    "RMIN_LOC": (0.2, 0.8), "RLTS_1": (0.5, 7.0), "RLTS_2": (0.5, 4.0), "RLNS_1": (0.0, 2.0), "TAUS_2": (0.5, 1.5),
+    "XNUE": (0.01, 1.0), "RMAJ_LOC": (2.6, 3.5), "Q_LOC": (1.0, 3.2), "SHEAR": (0.05, 2.5), "KAPPA_LOC": (1.1, 1.6),
+    "S_KAPPA_LOC": (-0.1, 0.4), "DELTA_LOC": (-0.3, 0.3), "S_DELTA_LOC": (-0.5, 0.5), "DRMAJDX_LOC": (-0.4, 0.0),
+    "BETAE": (1e-4, 5e-3), "ZEFF": (1.0, 3.0), "VEXB_SHEAR": (0.0, 0.3),
+}
+GENERAL_LOG = {"XNUE", "BETAE"}
+ISOTOPES = {"H": 0.5, "D": 1.0, "T": 1.5}
+GENERAL_CHANGED = set(GENERAL) - {"SHEAR"} | {"RLNS_2", "Q_PRIME_LOC", "MASS_2"}
 
 
 def base_inputs(folder):
@@ -162,6 +177,68 @@ def make_default_set(bases, n_per_radius):
     return cases, table.assign(NBASIS_MAX=nmax, NBASIS_MIN=nmin)
 
 
+def latin_hypercube(rng, n, d):
+    """n points in [0, 1)^d with exactly one point in each of n equal slices of every axis."""
+    return (np.argsort(rng.random((n, d)), axis=0) + rng.random((n, d))) / n
+
+
+def miller_jacobian_min(v):
+    """Smallest Miller-geometry Jacobian over the poloidal angle, divided by kappa r; must be > 0 for nested surfaces."""
+    th = np.linspace(0, 2 * np.pi, 721)
+    x = np.arcsin(v["DELTA_LOC"])
+    a = th + x * np.sin(th)
+    dr_dr = v["DRMAJDX_LOC"] + np.cos(a) - np.sin(a) * np.sin(th) * v["S_DELTA_LOC"] / np.cos(x)
+    return float(np.min(dr_dr * np.cos(th) + np.sin(a) * (1 + x * np.cos(th)) * np.sin(th) * (1 + v["S_KAPPA_LOC"])))
+
+
+def general_values(u):
+    """The TGLF inputs of one general case from a point u in [0, 1)^(len(GENERAL) + 1); the last axis picks the isotope."""
+    values = {key: lo * (hi / lo) ** x if key in GENERAL_LOG else lo + (hi - lo) * x for (key, (lo, hi)), x in zip(GENERAL.items(), u)}
+    isotope = list(ISOTOPES)[int(u[-1] * len(ISOTOPES))]
+    s = values.pop("SHEAR")
+    values.update(RLNS_2=values["RLNS_1"], Q_PRIME_LOC=s * (values["Q_LOC"] / values["RMIN_LOC"]) ** 2, MASS_2=ISOTOPES[isotope])
+    return values, isotope
+
+
+def check_general(text, template):
+    """Raise if a general case changed anything outside GENERAL, left its box or has an impossible geometry."""
+    new, ref = parse(text), parse(template)
+    changed = {k for k in ref if new[k] != ref[k]}
+    problems = []
+    if new.keys() != ref.keys() or not changed <= GENERAL_CHANGED:
+        problems.append(f"unexpected inputs changed: {sorted(changed - GENERAL_CHANGED)}")
+    for key, (lo, hi) in GENERAL.items():
+        value, tol = shear(new) if key == "SHEAR" else new[key], 1e-5 * (abs(lo) + abs(hi))
+        if not lo - tol <= value <= hi + tol:
+            problems.append(f"{key} = {value} outside {lo} - {hi}")
+    if new["RLNS_1"] != new["RLNS_2"]:
+        problems.append("not quasineutral")
+    if new["MASS_2"] not in ISOTOPES.values():
+        problems.append("ion mass is not H, D or T")
+    if (new["NBASIS_MAX"], new["NBASIS_MIN"]) != (12, 12):
+        problems.append("NBASIS is not 12 / 12")
+    if miller_jacobian_min(new) <= 0:
+        problems.append("flux surfaces not nested (Miller Jacobian <= 0)")
+    if problems:
+        raise SystemExit("general check failed: " + "; ".join(problems))
+
+
+def make_general_set(template, n):
+    """n general cases from one Latin hypercube over GENERAL and the isotope, written into the template input."""
+    u = latin_hypercube(np.random.default_rng(SEEDS["general"]), n, len(GENERAL) + 1)
+    cases, rows = {}, []
+    for k in range(n):
+        values, isotope = general_values(u[k])
+        text = set_values(template, values)
+        check_general(text, template)
+        case = f"c{k + 1:05d}"
+        cases[case] = text
+        v = parse(text)
+        rows.append({"case": case, "r_over_a": v["RMIN_LOC"], "isotope": isotope,
+                     **{key: v[key] for key in sorted(GENERAL_CHANGED)}, "SHEAR": shear(v)})
+    return cases, pd.DataFrame(rows)
+
+
 def write_set(name, cases, table):
     folder = OUT / name
     written = kept = 0
@@ -176,7 +253,8 @@ def write_set(name, cases, table):
         path.write_text(text)
         written += 1
     table.to_csv(folder / "cases.csv", index=False)
-    print(f"{name:12s} {len(cases):5d} cases at {table['radius'].nunique()} radii: {written} written, {kept} already there")
+    where = f"at {table['radius'].nunique()} radii" if "radius" in table else "over the GENERAL box"
+    print(f"{name:12s} {len(cases):5d} cases {where}: {written} written, {kept} already there")
 
 
 def main():
@@ -186,6 +264,7 @@ def main():
     ap.add_argument("--n-nbasis", type=int, default=30, help="input sets per radius for nbasis_check, each run at 12 / 12 and 16 / 16, and again at 4 / 2 in nbasis_default (default 30)")
     ap.add_argument("--n-wide", type=int, default=400, help="cases per database radius, wide set (default 400)")
     ap.add_argument("--n-qs", type=int, default=600, help="cases per database radius, wide + q and shear set (default 600)")
+    ap.add_argument("--n-general", type=int, default=40000, help="cases in the general set (default 40000)")
     args = ap.parse_args()
     missing = [str(d) for d in (PROFILE_DIR, TEST_DIR, SECOND_DIR) if not any(d.glob("r*/tglf_sat2/input.tglf"))]
     if missing:
@@ -203,6 +282,7 @@ def main():
         "wide": lambda: make_set("wide", profile, args.n_wide, WIDE),
         "wide_qs": lambda: make_set("wide_qs", profile, args.n_qs, {**WIDE, **QS}),
         "answers_check": lambda: make_set("answers_check", {**profile, **base_inputs(TEST_DIR)}, 1, {}),
+        "general": lambda: make_general_set(profile["r050"], args.n_general),
     }
     total = 0
     for name, make in sets.items():
