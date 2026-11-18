@@ -32,3 +32,6 @@ presentation/task4_5/figures/
 task5/ketan/mac_mini_tests/*/cases.csv
 task5/ketan/mac_mini_tests/*/*.tmp
 task5/ketan/mac_mini_tests/run.log
+
+# 1M TGLF campaign: plan, results and log (share results with run_tglf1m.py --export)
+database/tglf1m/
