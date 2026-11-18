@@ -81,6 +81,7 @@ Work is grouped by task, then by person.
 README.md
 requirements.txt
 data/                                    raw data (gitignored)
+database/                                group_b_tglf_database.csv: every Group B TGLF run (75,928), one row each, in Team A's column layout plus set, discharge, f_q, f_s, isotope, SHEAR
 report/                                  Quarter 1 report (LaTeX, course template): report.tex, reference.bib, figure/, style/
 task1/                                   Task 1: build and explore the SAT3 table
   ketan/introduction_to_data.ipynb         notebook, writes sat3_tglf_table.csv
