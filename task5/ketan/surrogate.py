@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 TEAM_TABLE = ROOT / "task4" / "team_d3d_db_table.csv"
 TEAM_A_TABLE = ROOT / "task4" / "team_a_d3d_database.csv"
+DATABASE = ROOT / "database" / "group_b_tglf_database.csv"
 PROFILE_DIR = DATA / "task4_d3d" / "d3d_profile"
 TEST_DIR = DATA / "d3d_profile_test"
 SECOND_DIR = DATA / "d3d_profile_second"
@@ -55,6 +56,13 @@ def load_team(path=TEAM_TABLE):
 def load_team_a(path=TEAM_A_TABLE):
     """Team A's database with species columns renamed to _e / _i."""
     t = pd.read_csv(path, index_col="case_id")
+    return add_shear(t.rename(columns=species_names(t.columns)))
+
+
+def load_set(name, path=DATABASE):
+    """One set of the Group B database (test_varied, second, second_varied, wide, wide_qs, general, ...), species as _e / _i."""
+    t = pd.read_csv(path, low_memory=False)
+    t = t[t["set"] == name].set_index("case_id")
     return add_shear(t.rename(columns=species_names(t.columns)))
 
 
@@ -101,10 +109,13 @@ def drop_negative_q(t):
     return t[~bad].copy(), int(bad.sum())
 
 
-def make_features(t):
+def make_features(t, features=FEATURES):
+    """The model inputs: the columns named in features, with XNUE and BETAE as log10."""
     X = t.copy()
     X["log10_XNUE"] = np.log10(X["XNUE"])
-    return X[FEATURES]
+    if "BETAE" in X:
+        X["log10_BETAE"] = np.log10(X["BETAE"])
+    return X[list(features)]
 
 
 def make_targets(t):
@@ -112,9 +123,10 @@ def make_targets(t):
 
 
 def split(t, seed=0):
-    """70% train / 10% calibration / 20% validation, stratified by radius."""
-    train, rest = train_test_split(t.index, test_size=0.30, stratify=t["radius"], random_state=seed)
-    cal, val = train_test_split(rest, test_size=2 / 3, stratify=t.loc[rest, "radius"], random_state=seed)
+    """70% train / 10% calibration / 20% validation, stratified by radius when the set has named radii."""
+    by_radius = "radius" in t and t["radius"].notna().all()
+    train, rest = train_test_split(t.index, test_size=0.30, stratify=t["radius"] if by_radius else None, random_state=seed)
+    cal, val = train_test_split(rest, test_size=2 / 3, stratify=t.loc[rest, "radius"] if by_radius else None, random_state=seed)
     return train, cal, val
 
 
@@ -371,7 +383,7 @@ def coverage_curve(Y, mean, half90, levels):
 def predict_intervals(t, ensemble, baselines):
     """Arcsinh mean and 90% half-width of the CVAE ensemble ("cvae") and of each baseline, for every case of t."""
     X = make_features(t)
-    return {"cvae": ensemble.interval(X), **{name: model.interval(X) for name, model in baselines.items()}}
+    return {"cvae": ensemble.interval(make_features(t, ensemble.features)), **{name: model.interval(X) for name, model in baselines.items()}}
 
 
 def metrics_table(Y, intervals):

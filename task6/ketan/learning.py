@@ -1,10 +1,11 @@
 """Task 6 sweeps for the Task 5 CVAE ensemble: learning curve, network size, error vs epoch without early stopping, longer patience.
 
 Every ensemble uses Task 5's split (seed 0): it trains on a random subset of the training part, stops early and is
-calibrated on the fixed calibration set, and is scored on the subset itself, validation, Team A and the 12 test radii.
+calibrated on the fixed calibration set, and is scored on the subset itself, validation, the varied test set, Team A and
+the 12 test radii.
 Each sweep reads its cache in results/ and trains only what is missing, one ensemble at a time, saving after each.
-Delete a CSV to recompute it. Usage: python learning.py curve | size | epochs | patience (about 16, 43, 4 and 28 minutes
-on a laptop CPU; run them one after another, never side by side; size reuses the curve's width-128, depth-3 runs).
+Delete a CSV to recompute it. Usage: python learning.py curve | size | epochs | patience (run them one after another,
+never side by side; size reuses the curve's width-128, depth-3 runs).
 """
 
 import sys
@@ -17,15 +18,15 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "task5" / "ketan"))
 
-from surrogate import (CVAE, FEATURES, SETTINGS, TARGETS, TEST_DIR, Ensemble, drop_negative_q, load_profile, load_team, load_team_a,
-                       make_features, make_targets, score, split, stack_networks)
+from surrogate import (CVAE, FEATURES, SETTINGS, TARGETS, TEST_DIR, Ensemble, drop_negative_q, load_profile, load_set, load_team,
+                       load_team_a, make_features, make_targets, score, split, stack_networks)
 
 RESULTS = Path(__file__).resolve().parent / "results"
 RUNS = RESULTS / "ensemble_runs.csv"
 EPOCHS = RESULTS / "epoch_curve.csv"
 LONG = RESULTS / "patience_runs.csv"
 N_MEMBERS = 5
-SIZES = [250, 500, 1000, 2000, 4000]
+SIZES = [250, 500, 1000, 2000, 4000, 7000, 10000]
 REPEATS = {250: 5, 500: 5, 1000: 5, 2000: 5}
 NETWORKS = [(16, 1), (128, 1), (16, 3), (32, 3), (128, 2), (64, 3), (128, 3), (128, 4), (256, 3), (512, 3), (512, 4)]
 SWEEP_SIZES = [500, 2000]
@@ -42,7 +43,8 @@ def load_data():
     train, cal, val = split(team)
     team_a, _ = drop_negative_q(load_team_a())
     test = load_profile(TEST_DIR)
-    sets = {"validation": team.loc[val], "Team A": team_a, "test radii": test, "test radii w/o 0.375": test.drop("r0375")}
+    varied, _ = drop_negative_q(load_set("test_varied"))
+    sets = {"validation": team.loc[val], "varied test": varied, "Team A": team_a, "test radii": test, "test radii w/o 0.375": test.drop("r0375")}
     X, Y = make_features(team), pd.DataFrame(make_targets(team), index=team.index, columns=TARGETS)
     return {"team": team, "X": X, "Y": Y, "train": train, "cal": cal, "val": val, "sets": sets}
 
@@ -85,7 +87,7 @@ def train_ensemble(data, n, repeat, width, depth, bars, patience=50, max_epochs=
     ensemble.fit(X.loc[rows], Y.loc[rows].values, X.loc[cal], Y.loc[cal].values, patience=patience, max_epochs=max_epochs)
     seconds = time.perf_counter() - start
     parts = [scores(ensemble, data["team"].loc[rows], "training", bars=False)]
-    parts += [scores(ensemble, t, name, bars, per_radius=name in ("validation", "Team A")) for name, t in data["sets"].items()]
+    parts += [scores(ensemble, t, name, bars, per_radius=name in ("validation", "varied test", "Team A")) for name, t in data["sets"].items()]
     run = {"n": n, "repeat": repeat, "width": width, "depth": depth, "parameters": n_parameters(width, depth), "members": N_MEMBERS,
            "train seconds": seconds, "mean stopping epoch": np.mean(ensemble.epochs), "max stopping epoch": max(ensemble.epochs), "patience": patience}
     return pd.concat(parts).assign(**run)
