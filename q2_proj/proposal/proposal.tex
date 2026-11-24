@@ -57,17 +57,19 @@ as in \citet{dudding2022sat3}. On the 43 SAT3 cases we studied in Quarter 1, TGL
 \section{Approach}
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\textbf{Winter break (before Week 1): finish the TGLF campaign.} We generate the rest of the $10^{6}$ TGLF runs (about 200,000 are done), so the full dataset is ready when Week 1 starts.\\
-\textbf{Weeks 1--2: train four models} on the same split of the $10^{6}$-run campaign, with discharges held out. Each of us owns one model, and the three of us build the fourth together:
+Quarter 2 starts on Monday, January 4, 2027, the first day of UCSD's Winter Quarter; each week below runs Monday to Friday.
+
+\textbf{Winter break (through Sunday, January 3, 2027): finish the TGLF campaign.} We generate the rest of the $10^{6}$ TGLF runs (about 200,000 are done), so the full dataset is ready when Week 1 starts.\\
+\textbf{Weeks 1--2 (January 4--15): train four models} on the same split of the $10^{6}$-run campaign, with discharges held out. Each of us owns one model, and the three of us build the fourth together:
 \begin{enumerate}
   \item a conditional variational autoencoder ensemble, our Quarter 1 best, with calibrated intervals (Ketan);
   \item a multilayer perceptron, the simplest strong baseline from our 30-model benchmark (Jaden);
   \item TGLF-NN, reimplemented from \citet{meneghini2017tglfnn}, as the original published baseline (Jay);
   \item TGLF-WINN, reimplemented from \citet{cao2026tglfwinn}, the newest published surrogate (whole group).
 \end{enumerate}
-\textbf{Weeks 3--4: fine-tune each model on CGYRO, then pick the best.} Each owner applies the Stage 2 correction to their own model, and the group does the same for TGLF-WINN, all on the same cross-validation folds. At the end of Week 4 we meet to compare the four corrected models with their uncorrected versions, TGLF-SAT2 and TGLF-SAT3 against CGYRO, including physical trends TGLF gets wrong such as the isotope ordering of the density-gradient-driven case, and pick the final model.\\
-\textbf{Week 5: final review} with the mentors; results frozen and the pipeline rerun from scratch.\\
-\textbf{Weeks 6--7: poster and final report.}
+\textbf{Weeks 3--4 (January 18--29; January 18 is the Martin Luther King Jr.\ holiday): fine-tune each model on CGYRO, then pick the best.} Each owner applies the Stage 2 correction to their own model, and the group does the same for TGLF-WINN, all on the same cross-validation folds. At the end of Week 4 (by January 29) we meet to compare the four corrected models with their uncorrected versions, TGLF-SAT2 and TGLF-SAT3 against CGYRO, including physical trends TGLF gets wrong such as the isotope ordering of the density-gradient-driven case, and pick the final model.\\
+\textbf{Week 5 (February 1--5): final review} with the mentors; results frozen and the pipeline rerun from scratch.\\
+\textbf{Weeks 6--7 (February 8--19; February 15 is the Presidents' Day holiday): poster and final report.}
 
 The per-person schedule is submitted separately.
 
