@@ -1,11 +1,11 @@
 \documentclass[10pt]{article}
-\usepackage[landscape,letterpaper,margin=0.5in]{geometry}
+\usepackage[landscape,letterpaper,margin=0.45in]{geometry}
 \usepackage{array,booktabs,xcolor,colortbl}
 \usepackage[scaled]{helvet}
 \renewcommand{\familydefault}{\sfdefault}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
-\renewcommand{\arraystretch}{1.25}
+\renewcommand{\arraystretch}{1.15}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \definecolor{phase}{gray}{0.93}
 \newcommand{\phaserow}[1]{\rowcolor{phase}\multicolumn{5}{l}{\textbf{#1}}\\}
@@ -21,6 +21,12 @@ Ketan: TGLF campaign and data, conditional VAE ensemble. Jaden: MLP, shared eval
 \toprule
 \textbf{Week} & \textbf{Ketan Mittal} & \textbf{Jaden Goelkel} & \textbf{Jay Manjrekar} & \textbf{Whole group}\\
 \midrule
+\phaserow{Winter break (before Week 1): finish the TGLF campaign}
+Break &
+Run the remaining TGLF chunks; track progress and failed runs &
+Help run remaining chunks on own machine &
+Help run remaining chunks on own machine &
+All $10^{6}$ runs finished (about 200,000 done now) \\
 \phaserow{Weeks 1--2: each person trains one model; the group builds TGLF-WINN (1M-run TGLF campaign)}
 Week 1 &
 Check the finished 1M-run campaign (failed runs, input coverage) and collect it into one table; fix train / validation / test splits with two discharges held out; train the conditional VAE ensemble on a 100k subsample &
@@ -64,5 +70,5 @@ Rehearse the poster presentation \\
 \end{tabular}
 
 \vspace{6pt}
-\footnotesize Buffer: Week 5 absorbs a slipped training or fine-tuning task. About 200,000 of the 1M TGLF runs are done and all are projected to finish before Q2 starts; if not, models start on the finished chunks plus the 75,928 Quarter 1 runs.
+\footnotesize Buffer: Week 5 absorbs a slipped training or fine-tuning task. About 200,000 of the 1M TGLF runs are done and the rest run over winter break; if they are not all done by Week 1, models start on the finished chunks plus the 75,928 Quarter 1 runs.
 \end{document}
