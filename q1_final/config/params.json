@@ -1,0 +1,94 @@
+{
+  "_comment": "Model and experiment settings for every task. run.py test overrides these with test/test-params.json.",
+  "seed": 0,
+  "level": 0.9,
+  "cvae": {
+    "width": 128,
+    "depth": 3,
+    "latent": 8,
+    "beta": 0.03
+  },
+  "train": {
+    "batch_size": 64,
+    "patience": 50,
+    "max_epochs": 3000
+  },
+  "task2": {
+    "learning_curve_sizes": [
+      250,
+      500,
+      1000,
+      2000,
+      3500
+    ],
+    "mlp_hidden": [
+      96,
+      64
+    ],
+    "baselines": [
+      "mean",
+      "linear",
+      "poly2_ridge",
+      "random_forest",
+      "gradient_boosting",
+      "mlp"
+    ],
+    "vae": {
+      "width": 64,
+      "depth": 3,
+      "latent": 8,
+      "beta": 0.001
+    }
+  },
+  "task3": {
+    "n_members": 10,
+    "n_draws": 10000
+  },
+  "task5": {
+    "n_members": 10,
+    "baselines": [
+      "poly2_ridge",
+      "radius_poly2_ridge",
+      "quantile_boost",
+      "nystrom_gp",
+      "radial_moe"
+    ]
+  },
+  "task6": {
+    "n_members": 5,
+    "sizes": [
+      250,
+      500,
+      1000,
+      2000,
+      4000,
+      7000,
+      10000,
+      "all"
+    ],
+    "repeats": 1
+  },
+  "task7": {
+    "n_members": 10,
+    "ladder": [
+      "task5",
+      "wider",
+      "wider + q, s",
+      "+ shape"
+    ],
+    "extra_sets": {
+      "wider": [
+        "wide"
+      ],
+      "wider + q, s": [
+        "wide",
+        "wide_qs"
+      ],
+      "+ shape": [
+        "wide",
+        "wide_qs",
+        "general"
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+\footnotesize
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{RMSE, 13 radii of 193870} & \multicolumn{3}{c}{Coverage, 520 varied runs (\%)} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Model & $Q_i$ & $Q_e$ & $\Gamma_e$ & $Q_i$ & $Q_e$ & $\Gamma_e$ \\
+\midrule
+Task 5 model (6 inputs) & 0.82 & 0.54 & 0.24 & 42 & 50 & 64 \\
++ wider factor ranges & 0.85 & 0.53 & 0.24 & 17 & 21 & 29 \\
++ $q$, $\hat s$ varied and as inputs & 0.79 & 0.36 & 0.15 & 19 & 35 & 38 \\
++ general set, shape inputs (18) & 0.21 & 0.11 & 0.04 & 87 & 91 & 85 \\
+\bottomrule
+\end{tabular*}

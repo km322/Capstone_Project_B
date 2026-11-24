@@ -1,0 +1,22 @@
+{
+  "_comment": "Overrides for `python run.py test`: the committed sample in test/testdata/, tiny ensembles, few epochs. Checks that every target runs end to end; the numbers mean nothing.",
+  "data": {
+    "raw_dir": "test/testdata/raw",
+    "processed_dir": "test/testdata/processed",
+    "results_dir": "test/results",
+    "tables": {
+      "team_d3d": ["test/testdata/tables/team_d3d.csv"],
+      "team_a_d3d": ["test/testdata/tables/team_a_d3d.csv"],
+      "group_b_database": ["test/testdata/tables/group_b_database.csv"]
+    }
+  },
+  "params": {
+    "cvae": {"width": 16, "depth": 2, "latent": 4, "beta": 0.03},
+    "train": {"batch_size": 64, "patience": 3, "max_epochs": 5},
+    "task2": {"learning_curve_sizes": [100, 280], "vae": {"width": 16, "depth": 2, "latent": 4, "beta": 0.001}},
+    "task3": {"n_members": 2, "n_draws": 500},
+    "task5": {"n_members": 2},
+    "task6": {"n_members": 2, "sizes": [200, 500, "all"], "repeats": 1},
+    "task7": {"n_members": 2}
+  }
+}

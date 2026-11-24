@@ -1,0 +1,47 @@
+{
+  "_comment": "Where the raw inputs live and where processed tables go. Paths are relative to q1_final/. Each input lists candidate locations; the first one that exists is used (data/archives/ is where the README tells you to put downloads; the ../ paths are where they sit in the team repo).",
+  "raw_dir": "data/raw",
+  "processed_dir": "data/processed",
+  "results_dir": "results",
+  "archives": {
+    "SAT3_dataset": [
+      "data/archives/SAT3_dataset.tar.gz",
+      "data/archives/SAT3_dataset.tar",
+      "../data/datasets/SAT3_dataset_v1/SAT3_dataset.tar.gz"
+    ],
+    "scan_db": [
+      "data/archives/scan_db.tar.gz",
+      "data/archives/scan_db.tar",
+      "../data/datasets/task2_data/scan_db.tar.gz"
+    ],
+    "scan_db_outside": [
+      "data/archives/scan_db_outside.tar.gz",
+      "data/archives/scan_db_outside.tar",
+      "../data/datasets/Task3_TGLF_Uncertainty/scan_db_outside.tar.gz"
+    ],
+    "data_d3d": [
+      "data/archives/data_d3d.tar.gz",
+      "data/archives/data_d3d.tar",
+      "../data/datasets/Task3_TGLF_Uncertainty/data_d3d.tar.gz"
+    ],
+    "task4_d3d": [
+      "data/archives/task4_d3d.tar.gz",
+      "data/archives/task4_d3d.tar",
+      "../data/datasets/Task4_DIIID_Database/task4_d3d.tar.gz"
+    ]
+  },
+  "tables": {
+    "team_d3d": [
+      "data/archives/team_d3d_db_table.csv",
+      "../task4/team_d3d_db_table.csv"
+    ],
+    "team_a_d3d": [
+      "data/archives/team_a_d3d_database.csv",
+      "../task4/team_a_d3d_database.csv"
+    ],
+    "group_b_database": [
+      "data/archives/group_b_tglf_database.csv",
+      "../database/group_b_tglf_database.csv"
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+# conda env create -f environment.yml && conda activate tglf-q1
+name: tglf-q1
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - numpy=2.3
+  - pandas=2.3
+  - scipy=1.16
+  - scikit-learn=1.7
+  - matplotlib=3.10
+  - jinja2=3.1          # pandas DataFrame.to_latex
+  - nbformat=5.10
+  - nbconvert=7.16
+  - ipykernel=6.29
+  - pip
+  - pip:
+      - torch==2.12.*   # CPU build is enough; a GPU is not used
