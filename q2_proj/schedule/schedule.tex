@@ -5,23 +5,23 @@
 \renewcommand{\familydefault}{\sfdefault}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
-\renewcommand{\arraystretch}{1.08}
+\renewcommand{\arraystretch}{1.25}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \definecolor{phase}{gray}{0.93}
 \newcommand{\phaserow}[1]{\rowcolor{phase}\multicolumn{5}{l}{\textbf{#1}}\\}
 
 \begin{document}
 {\Large\textbf{Quarter 2 schedule: Group B (Ketan Mittal, Jaden Goelkel, Jay Manjrekar)}}\\[2pt]
-Quarter 2 starts Monday, January 4, 2027 (first day of UCSD Winter Quarter); weeks run Monday to Friday. Each cell is that person's deliverable by the end of the week. About 11 hours per person per week. Mentors: Jeff Candy, Emily Belli (General Atomics), Igor Sfiligoi.\\[2pt]
+Each cell is that person's deliverable by the end of the week. About 11 hours per person per week. Mentors: Jeff Candy, Emily Belli (General Atomics), Igor Sfiligoi.\\[2pt]
 \textbf{Broad split.} Weeks 1--4: each person owns one model and fine-tunes it on CGYRO; the group builds TGLF-WINN together; at the end of Week 4 the group compares all four and picks the final model.
 Ketan: TGLF campaign and data, conditional VAE ensemble. Jaden: MLP, shared evaluation harness. Jay: TGLF-NN, TGLF-SAT3 runs, physics trends.\\[4pt]
 
-\small
+\footnotesize
 \begin{tabular}{P{0.6in}P{2.2in}P{2.2in}P{2.2in}P{2.4in}}
 \toprule
 \textbf{Week} & \textbf{Ketan Mittal} & \textbf{Jaden Goelkel} & \textbf{Jay Manjrekar} & \textbf{Whole group}\\
 \midrule
-\phaserow{Winter break (through Sun, Jan 3, 2027): finish the TGLF campaign}
+\phaserow{Winter break: finish the TGLF campaign}
 Break\newline {\footnotesize\color{darkgray} to Jan 3} &
 Run the remaining TGLF chunks; track progress and failed runs &
 Help run remaining chunks on own machine &
@@ -37,9 +37,9 @@ Week 2\newline {\footnotesize\color{darkgray} Jan 11--15} &
 Train the 10-member ensemble on the full split with larger networks; recalibrate its 90\% intervals &
 Tune the MLP's size on the full split; score it in the harness &
 Train TGLF-NN on the full split; list every assumption not stated in the paper &
-Train TGLF-WINN on the full split and check it against the paper's reported accuracy; all four models scored on the same TGLF test set against the targets ($R^2 \ge 0.99$, at least $10^{4}\times$ faster than TGLF) \\
+Train TGLF-WINN on the full split and check it against the paper's reported accuracy; all four models scored on the same TGLF test set against the targets ($R^2 \ge 0.99$, at least $10^{5}\times$ faster than TGLF) \\
 \phaserow{Weeks 3--4 (Jan 18--29): each person fine-tunes their model on about 200 CGYRO cases; then compare and pick the best}
-Week 3\newline {\footnotesize\color{darkgray} Jan 18--22}\newline {\footnotesize\color{darkgray} MLK Day} &
+Week 3\newline {\footnotesize\color{darkgray} Jan 18--22} &
 Fine-tune the VAE ensemble on CGYRO with a small correction (a few parameters per flux) &
 Set up the shared leave-cases-out folds (whole scan points held out) and TGLF-SAT2's held-out MARE with bootstrap intervals; fine-tune the MLP &
 Fine-tune TGLF-NN; run TGLF with SAT3 on the 200 CGYRO cases &
@@ -48,7 +48,7 @@ Week 4\newline {\footnotesize\color{darkgray} Jan 25--29} &
 Recheck the VAE ensemble's interval coverage after fine-tuning &
 Build the comparison table and parity plots: four fine-tuned models vs.\ TGLF-SAT2 and SAT3 against CGYRO; speed benchmark &
 Physics-trend checks for all four models: temperature-gradient scaling, isotope order in case f &
-\textbf{Comparison meeting:} test the hypothesis for all four models ($R^2 \ge 0.99$ vs.\ TGLF; MARE vs.\ CGYRO within 5 points of TGLF-SAT2's; at least $10^{4}\times$ faster); compare coverage; pick the final model \\
+\textbf{Comparison meeting:} test the hypothesis for all four models ($R^2 \ge 0.99$ vs.\ TGLF; MARE vs.\ CGYRO within 5 points of TGLF-SAT2's; at least $10^{5}\times$ faster); compare coverage; pick the final model \\
 \phaserow{Week 5 (Feb 1--5): final review}
 Week 5\newline {\footnotesize\color{darkgray} Feb 1--5} &
 Freeze the final model; save its weights with a usage example &
@@ -61,11 +61,27 @@ Write report sections: data, campaign, VAE ensemble &
 Write report sections: evaluation, MLP, model comparison; draft the poster layout &
 Write report sections: introduction, prior work, TGLF-NN, physics trends &
 Write the TGLF-WINN and CGYRO results sections; mentor feedback on the poster \\
-Week 7\newline {\footnotesize\color{darkgray} Feb 15--19}\newline {\footnotesize\color{darkgray} Pres.\ Day} &
+Week 7\newline {\footnotesize\color{darkgray} Feb 15--19} &
 Build the project website (results for a general audience); final report edits and contributions statement &
 Update README and repo for the reproducibility check; submit the report &
 Finish and print the poster &
 Rehearse the poster presentation \\
+\phaserow{Weeks 8--10 (Feb 22--Mar 12), stretch goal: improve accuracy and submit a paper to an ML + physics journal or conference}
+Week 8\newline {\footnotesize\color{darkgray} Feb 22--26} &
+Retrain the VAE ensemble with larger networks, aimed at $R^2 = 0.999$ &
+Retune the final model on the full 1M runs; rerun the harness &
+Find where the final model misses TGLF most &
+Pick what to improve; pick the venue with the mentors (e.g.\ \emph{Nuclear Fusion}, NeurIPS ML4PS) \\
+Week 9\newline {\footnotesize\color{darkgray} Mar 1--5} &
+Refit the CGYRO correction; recalibrate the intervals &
+Update the comparison table and figures with the improved model &
+Recheck physics trends; draft introduction, prior work &
+Test if the correction beats TGLF-SAT2 vs.\ CGYRO; outline the paper \\
+Week 10\newline {\footnotesize\color{darkgray} Mar 8--12} &
+Write the data, campaign and model sections &
+Write the results sections; final paper figures &
+Write the physics discussion; check references &
+Mentor review of the draft; \textbf{submit the paper} \\
 \bottomrule
 \end{tabular}
 
