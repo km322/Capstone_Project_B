@@ -1,0 +1,106 @@
+% !TEX TS-program = xelatex
+% !BIB TS-program = bibtex
+\documentclass[12pt,letterpaper]{article}
+\usepackage{style/dsc180reportstyle} % import dsc180reportstyle.sty (course Overleaf template)
+
+\widowpenalty=10000
+\clubpenalty=10000
+\emergencystretch=1.5em
+
+\title{Quarter 2 Proposal:\\ A General TGLF Surrogate Corrected with CGYRO}
+
+\author{Ketan Mittal \\
+  {\tt k1mittal@ucsd.edu} \\\And
+  Jaden Goelkel \\
+  {\tt jgoelkel@ucsd.edu} \\\And
+  Jay Manjrekar \\
+  {\tt jmanjrekar@ucsd.edu} \\\AND
+  Igor Sfiligoi \\
+  {\tt isfiligoi@ucsd.edu} \\\And
+  Jeff Candy \\
+  {\tt candy@fusion.gat.com} \\\And
+  Emily Belli \\
+  {\tt bellie@fusion.gat.com} \\}
+
+\begin{document}
+\maketitle
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Context: why this problem}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Fusion power plants will confine a plasma hotter than the center of the Sun inside a doughnut-shaped magnetic chamber called a tokamak. How well a tokamak works depends on how fast turbulence carries heat and particles out of that plasma. Designing a plant, planning an experiment, or steering a running plasma means predicting that heat loss thousands of times.
+
+The most accurate predictions come from full turbulence simulations such as CGYRO, which take about a day each on 1,280 processors. Researchers therefore use TGLF, a simplified model that answers in about a third of a second, and neural networks that imitate TGLF in microseconds. That shortcut has two costs. Every network trained on TGLF inherits TGLF's errors, which reach 19 to 46 percent on average against full simulations in our Quarter 1 data. And a network trained on one kind of plasma fails on another: in Quarter 1 our best model's error bars covered only 42 to 64 percent of cases on a second experiment, against 90 percent on the first.
+
+This quarter we will build one model that works across plasmas, predicts about as well as TGLF, and runs thousands of times faster. That speed-up is the main benefit: it turns studies that need millions of TGLF calls, such as scans over plasma designs or uncertainty estimates, from days of computing into minutes. As a second step we will test whether a handful of full simulations can correct the model toward CGYRO, a broader question in scientific machine learning: can a model trained on plentiful cheap data be improved with a few expensive, accurate examples?
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Problem statement}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Let $\mathbf{x}\in\mathbb{R}^{d}$ be TGLF's local inputs at one radius (gradients, geometry, collisionality, $\beta_e$, impurity, rotation, and the resolution and saturation-rule switches) and $\mathbf{y}=(Q_i,Q_e,\Gamma_e)$ the ion and electron heat fluxes and the electron particle flux in gyro-Bohm units. TGLF defines a map $\mathbf{y}=f_{\rm TGLF}(\mathbf{x})$ and CGYRO a more accurate one, $f_{\rm CGYRO}(\mathbf{x})$. We have about $10^{6}$ samples of the first and only about 200 of the second.
+
+\textbf{Stage 1: a general surrogate.} Learn $f_\theta \approx f_{\rm TGLF}$ from the $10^{6}$-run campaign in which every input varies at once, with calibrated 90\% prediction intervals. One model takes every input, including TGLF's resolution and saturation-rule switches; comparisons with CGYRO use its SAT2 setting, with SAT3 as a reference. Targets: $R^2 \ge 0.99$ on the $\sinh^{-1}$ scale for each flux on held-out runs, interval coverage within 85--95\% on held-out discharges, and at least $10^{4}$ times TGLF's speed in batched inference on the same machine. These are set from Quarter 1, where the same kind of ensemble reached 0.970--0.976 on an 11-input scan with 3,500 training runs and 0.992--0.998 on one discharge with 20,000, and single networks ran $1.6$--$3.2\times10^{5}$ times faster than TGLF in batches. The campaign's input space is far broader than either, so 0.99 is ambitious; 0.999, our Quarter 1 target, remains a stretch goal.
+
+\textbf{Stage 2: a CGYRO correction.} Learn a small correction $g_\phi$ so that $f_\theta(\mathbf{x}) + g_\phi(\mathbf{x}, f_\theta(\mathbf{x})) \approx f_{\rm CGYRO}(\mathbf{x})$, with $\phi$ low-dimensional because about 200 cases cannot support a full network. We start from the simplest form, a scale and offset per flux on the $\sinh^{-1}$ scale, and add a linear term in a few inputs (such as the gradients and isotope mass) only if it lowers the cross-validated error. We score it by leave-cases-out cross-validation, holding out whole scan points so no isotope of a test case is seen in training, on the mean absolute relative error
+\begin{equation}
+{\rm MARE} = \frac{1}{N}\sum_{n=1}^{N} \frac{|\hat y_n - y_n^{\rm CGYRO}|}{|y_n^{\rm CGYRO}|},
+\end{equation}
+as in \citet{dudding2022sat3}. On the 43 SAT3 cases we studied in Quarter 1, TGLF-SAT2's MARE is 19.0, 24.8 and 46.1\% for $Q_i$, $Q_e$ and $\Gamma_e$; we will recompute it on all 200.
+
+\textbf{Hypothesis.} A surrogate trained on $10^{6}$ TGLF runs will perform similarly to TGLF, with the key benefit a massive speed-up in inference. Concretely: (1) it reproduces TGLF on held-out runs with $R^2 \ge 0.99$ for each flux; (2) against CGYRO, its held-out MARE is within 5 percentage points of TGLF-SAT2's for each flux, judged with bootstrap intervals over the cases since about 200 cases still give noisy averages; and (3) it is at least $10^{4}$ times faster than TGLF. Lowering the MARE below TGLF-SAT2's with the Stage 2 correction is a stretch goal, not part of the hypothesis.
+
+\textbf{Prior work and the gap.} TGLF-NN \citep{meneghini2017tglfnn} explained about 92 to 98\% of TGLF's variation on DIII-D conditions. TGLF-WINN \citep{cao2026tglfwinn}, trained on about three million TGLF runs, predicts the flux of each wavenumber and sums them, reaching about 96 to 97\%. Neither reports whether its error bars hold their stated coverage, and both reproduce TGLF, errors included. SAT3 \citep{dudding2022sat3} improves the saturation rule itself but was fitted in-sample to 43 of the simulations we use. Our Quarter 1 work showed that a conditional VAE ensemble gives honest error bars inside its training distribution but not outside it, and that more runs of a narrow kind will not close the accuracy gap. We close these gaps by training on a broad campaign, comparing against reimplemented published architectures on the same split, and correcting toward CGYRO following the multi-fidelity hierarchy of \citet{belli2026workflows}.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Approach}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Quarter 2 starts on Monday, January 4, 2027, the first day of UCSD's Winter Quarter; each week below runs Monday to Friday.
+
+\textbf{Winter break (through Sunday, January 3, 2027): finish the TGLF campaign.} We generate the rest of the $10^{6}$ TGLF runs (about 200,000 are done), so the full dataset is ready when Week 1 starts.\\
+\textbf{Weeks 1--2 (January 4--15): train four models} on the same split of the $10^{6}$-run campaign, with discharges held out. Each of us owns one model, and the three of us build the fourth together:
+\begin{enumerate}
+  \item a conditional variational autoencoder ensemble, our Quarter 1 best, with calibrated intervals (Ketan);
+  \item a multilayer perceptron, the simplest strong baseline from our 30-model benchmark (Jaden);
+  \item TGLF-NN, reimplemented from \citet{meneghini2017tglfnn}, as the original published baseline (Jay);
+  \item TGLF-WINN, reimplemented from \citet{cao2026tglfwinn}, the newest published surrogate (whole group).
+\end{enumerate}
+\textbf{Weeks 3--4 (January 18--29; January 18 is the Martin Luther King Jr.\ holiday): fine-tune each model on CGYRO, then pick the best.} Each owner applies the Stage 2 correction to their own model, and the group does the same for TGLF-WINN, all on the same cross-validation folds. At the end of Week 4 (by January 29) we meet to compare the four corrected models with their uncorrected versions, TGLF-SAT2 and TGLF-SAT3 against CGYRO, including physical trends TGLF gets wrong such as the isotope ordering of the density-gradient-driven case, and pick the final model.\\
+\textbf{Week 5 (February 1--5): final review} with the mentors; results frozen and the pipeline rerun from scratch.\\
+\textbf{Weeks 6--7 (February 8--19; February 15 is the Presidents' Day holiday): poster and final report.}
+
+The per-person schedule is submitted separately.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Primary output}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Our primary output is a \textbf{report}, with a poster for the showcase, a project website summarizing the results for a general audience, and a public repository that rebuilds every number with one command, as in Quarter 1. The report's central exhibits will be (1) one table comparing the four models, before and after CGYRO fine-tuning, on accuracy against TGLF and CGYRO, interval coverage and speed, (2) a parity plot of TGLF and the final model, uncorrected and corrected, against CGYRO on held-out cases, and (3) a speed--accuracy plot placing our models beside CGYRO, TGLF and published surrogates. We will also release the trained surrogate with a short usage example.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Feasibility}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\textbf{Data.} We will use about 200 CGYRO simulations: the 43 of the SAT3 database that we already read and checked in Quarter 1 \citep{dudding2022sat3}, plus about 157 new cases that we plan to get from our mentors at General Atomics. If fewer new cases arrive, the method and evaluation are unchanged and run on the cases we have. The $10^{6}$-run TGLF campaign is new and under way: we have already generated about 200,000 runs, and at the current rate we project to finish all $10^{6}$ before Quarter 2 begins. Its input generator, crash-safe runner and launcher are in our repository (\texttt{database/}), and each chunk of 10,000 runs is its own Latin hypercube, so any set of finished chunks covers the whole input box. If the campaign is not finished by Week 1, we start training on the finished chunks plus our 75,928 Quarter 1 runs and add the rest as they arrive.
+
+\textbf{Compute.} Generating the TGLF runs is the expensive step, and the 200,000 already finished show it fits on our own machines. Training on $10^{6}$ runs needs a GPU for the larger models; we will use the GPUs available to the course and train on subsamples first, so the four-model comparison does not wait on the largest runs.
+
+\textbf{Risks.} TGLF-WINN or TGLF-NN details missing from the papers: we use the closest documented setup and list each assumption. Overfitting about 200 cases: the correction stays small and is scored only out of sample. If the CGYRO correction does not help, we report it as a negative result; the fast general surrogate remains the main contribution. If a model falls short of $R^2 = 0.99$, we report how far it gets and whether more runs or a larger network would close the gap, as in our Quarter 1 learning curves.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Division of work}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+Each person trains and fine-tunes one model; the group builds and fine-tunes TGLF-WINN together and chooses the final model together.
+\textbf{Ketan Mittal}: TGLF campaign and data tables; conditional VAE ensemble, its calibration and its CGYRO fine-tuning.
+\textbf{Jaden Goelkel}: multilayer perceptron and its CGYRO fine-tuning; shared evaluation harness (splits, cross-validation folds, metrics, timing).
+\textbf{Jay Manjrekar}: TGLF-NN reimplementation and its CGYRO fine-tuning; TGLF-SAT3 runs on the 200 CGYRO cases; physics-trend checks.
+\textbf{Together}: TGLF-WINN reimplementation and fine-tuning; the Week 4 comparison and choice of the final model; poster and report, each writing the sections for their own model. A contributions statement will close the final report.
+
+\makereference
+\bibliography{reference}
+\bibliographystyle{style/dsc180bibstyle}
+
+\end{document}
