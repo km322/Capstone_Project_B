@@ -5,6 +5,7 @@ Run TGLF on the 1M campaign made by make_tglf1m.py, crash-safe, keeping no case 
     python database/run_tglf1m.py                     # every plan chunk in order (usually started by run_tglf1m.sh)
     python database/run_tglf1m.py --max-runs 400      # a pilot: stop after 400 TGLF runs
     python database/run_tglf1m.py -nproc 4            # fewer at once (at most 80 percent of the cores)
+    python database/run_tglf1m.py --first-chunk 100   # a second, new 1M: plan chunks 100 - 199 only
     python database/run_tglf1m.py --status            # runs done, failures and run time by setting, time left
     python database/run_tglf1m.py --export all.csv    # one CSV: database/group_b_tglf_database.csv plus every run here
 
@@ -320,6 +321,8 @@ def main():
     ap.add_argument("--out", type=Path, default=OUT, help="folder for the results (default database/tglf1m/results)")
     ap.add_argument("--max-runs", type=int, default=N_RUNS, help="stop after this many TGLF runs, finished or failed (a pilot)")
     ap.add_argument("--timeout", type=int, default=1800, help="seconds before one TGLF run is stopped (default 1800)")
+    ap.add_argument("--first-chunk", type=int, default=0,
+                    help=f"run plan chunks from this one on, {N_RUNS // CHUNK} of them (default 0; 100 for a second 1M)")
     ap.add_argument("--retry-failed", action="store_true", help="run the runs that failed before again")
     ap.add_argument("--status", action="store_true", help="print progress, failures and run times, and exit")
     ap.add_argument("--export", type=Path, help="write everything as one CSV to this path, and exit")
@@ -331,9 +334,11 @@ def main():
     if args.export:
         return export(out, args.export.expanduser())
 
-    chunks = sorted(PLAN.glob("chunk_[0-9][0-9][0-9].csv"))
+    first = args.first_chunk
+    chunks = [p for p in sorted(PLAN.glob("chunk_[0-9][0-9][0-9].csv"))
+              if first <= int(p.stem.split("_")[1]) < first + N_RUNS // CHUNK]
     if not chunks:
-        raise SystemExit(f"no plan in {PLAN}; run make_tglf1m.py first")
+        raise SystemExit(f"no plan chunks from {first} on in {PLAN}; run make_tglf1m.py --first-chunk {first} first")
     if shutil.which("tglf") is None:
         raise SystemExit("tglf not found on PATH (activate the gacode env and source gacode.setup)")
     if subprocess.run(["pgrep", "-x", "tglf"], capture_output=True).returncode == 0:

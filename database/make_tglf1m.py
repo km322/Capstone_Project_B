@@ -4,6 +4,7 @@ Make the inputs of the 1M TGLF campaign: 1,000,000 TGLF runs for a general TGLF 
 
     python database/make_tglf1m.py               # write and check all 100 plan chunks
     python database/make_tglf1m.py --chunks 1    # only chunk 0 (10,000 runs)
+    python database/make_tglf1m.py --first-chunk 100    # a second, new 1M: chunks 100 - 199 (cases c1000001 on)
     python database/make_tglf1m.py --coverage    # also check that every input we have run before lies inside BOX
 
 Every run draws all of its inputs at once, TGLF's resolution and model switches included, so a surrogate can learn how
@@ -273,6 +274,7 @@ def coverage():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--chunks", type=int, default=N_RUNS // CHUNK, help=f"chunks to make, from chunk 0 (default {N_RUNS // CHUNK})")
+    ap.add_argument("--first-chunk", type=int, default=0, help="number of the first chunk (default 0; 100 for a second 1M)")
     ap.add_argument("--coverage", action="store_true", help="also check every earlier input against BOX (needs data/)")
     args = ap.parse_args()
 
@@ -280,7 +282,10 @@ def main():
     PLAN.mkdir(parents=True, exist_ok=True)
     written = kept = redrawn = 0
     parts = []
-    for k in range(args.chunks):
+    first = args.first_chunk
+    if not 0 <= first <= 1000 - args.chunks:
+        raise SystemExit("chunks are numbered 0 - 999")
+    for k in range(first, first + args.chunks):
         t, r = draw_chunk(k)
         check_chunk(t)
         redrawn += r
@@ -295,8 +300,8 @@ def main():
             tmp.replace(path)
             written += 1
         parts.append(t[["NS", "NBASIS_MAX", "NBASIS_MIN", "SAT_RULE", "USE_BPAR"]])
-        if (k + 1) % 10 == 0 or k + 1 == args.chunks:
-            print(f"chunks 0 - {k}: {(k + 1) * CHUNK} runs checked")
+        if (k + 1 - first) % 10 == 0 or k + 1 == first + args.chunks:
+            print(f"chunks {first} - {k}: {(k + 1 - first) * CHUNK} runs checked")
 
     s = pd.concat(parts, ignore_index=True)
     nbasis = s.NBASIS_MAX.astype(str) + " / " + s.NBASIS_MIN.astype(str)
