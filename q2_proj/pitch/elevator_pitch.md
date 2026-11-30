@@ -17,7 +17,7 @@ Grading (TA, 6 points): 2–3 minutes; clear and not scripted; introduces the ar
   - Networks trained on one kind of plasma break on another. In our first quarter, our best model's error bars went from covering 90 percent of cases to as few as 42 percent on a second experiment.
 
 ## 3. Question (about 20 s)
-- Can we build one model that works across many plasmas, predicts about as well as TGLF, and runs thousands of times faster?
+- Can we build one model that works across many plasmas, predicts about as well as TGLF, and runs about a hundred thousand times faster?
 - The broader version: can a model trained on lots of cheap, approximate data be corrected with only a few dozen expensive, accurate examples?
 
 ## 4. Hypothesis and how we will know (about 40 s)
@@ -27,7 +27,7 @@ Grading (TA, 6 points): 2–3 minutes; clear and not scripted; introduces the ar
 - How we measure success:
   - It reproduces TGLF on runs it never saw (R² of at least 0.99).
   - Against the full simulations, its error is within a few points of TGLF's.
-  - It is at least 10,000 times faster than TGLF.
+  - It is at least 100,000 times faster than TGLF.
   - Its 90 percent error bars contain about 90 percent of the true values.
   - Stretch goal: the CGYRO fine-tuning makes it more accurate than TGLF.
 

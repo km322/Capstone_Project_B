@@ -19,7 +19,7 @@ Assignment: https://dsc-capstone.org/2026-27/assignments/projects/q2-proposal/
 - [ ] **Agree on the split of work** with Ketan and Jay, and check it with the mentors (the proposal is treated as a contract). It appears in the proposal's Division of work section and in the schedule.
 - [ ] **Confirm what "collectively work on the final model" means.** I read it as "the whole group builds TGLF-WINN together" and wrote everything that way. If it means something else, change the proposal's Approach section, the schedule's "Whole group" column, the slide and the doc.
 - [ ] **Compute line:** it now says the course's GPUs will be used for training. Name the actual resource (for example DSMLP) once you know it.
-- [ ] **Check the hypothesis thresholds with the mentors:** R² ≥ 0.99 against TGLF, MARE against CGYRO within 5 percentage points of TGLF-SAT2's, and at least 10⁴× faster. Claude picked the 5-point margin; adjust it if the mentors prefer a different one.
+- [ ] **Check the hypothesis thresholds with the mentors:** R² ≥ 0.99 against TGLF, MARE against CGYRO within 5 percentage points of TGLF-SAT2's, and at least 10⁵× faster. Claude picked the 5-point margin; adjust it if the mentors prefer a different one.
 - [ ] **Upload to Overleaf:** New Project → Upload Project → `proposal/proposal_overleaf.zip` (main file `report.tex`), compile with XeLaTeX, and download the PDF from there. The local PDF uses Fira Mono because Fira Code isn't installed on this Mac.
 - [ ] Read the whole proposal PDF once. Only page 1 has been checked visually.
 - [ ] Submit the proposal PDF and the schedule PDF to Gradescope as **two separate group submissions**.
@@ -34,7 +34,7 @@ Assignment: https://dsc-capstone.org/2026-27/assignments/projects/q2-proposal/
 
 ## The plan (what the proposal commits to)
 
-- **Goal:** one general TGLF surrogate trained on about 1M TGLF runs (every input varied), then fine-tuned on the 43 SAT3 CGYRO cases Hypothesis: it performs similarly to TGLF (R² ≥ 0.99 vs. TGLF; MARE vs. CGYRO within 5 points of TGLF-SAT2's), with a massive speed-up as the key benefit (≥ 10⁴× in batches); beating TGLF against CGYRO is a stretch goal (TGLF-SAT2's mean errors are 19.0 / 24.8 / 46.1% for Q_i / Q_e / Γ_e), with calibrated 90% error bars.
+- **Goal:** one general TGLF surrogate trained on about 1M TGLF runs (every input varied), then fine-tuned on the 43 SAT3 CGYRO cases Hypothesis: it performs similarly to TGLF (R² ≥ 0.99 vs. TGLF; MARE vs. CGYRO within 5 points of TGLF-SAT2's), with a massive speed-up as the key benefit (≥ 10⁵× in batches); beating TGLF against CGYRO is a stretch goal (TGLF-SAT2's mean errors are 19.0 / 24.8 / 46.1% for Q_i / Q_e / Γ_e), with calibrated 90% error bars.
 - **Weeks 1–2:** each person trains one model on the same split. Ketan: conditional VAE ensemble (Q1 best). Jaden: MLP, plus the shared evaluation harness. Jay: TGLF-NN (Meneghini et al. 2017). Whole group: TGLF-WINN (Cao et al. 2026).
 - **Weeks 3–4:** each person fine-tunes their own model on CGYRO, all on the same leave-cases-out folds, and the group fine-tunes TGLF-WINN. Jay also runs TGLF-SAT3 on the 43 cases and checks the physics trends. At the end of Week 4 the group meets, compares all four, and picks the final model.
 - **Week 5:** final review with the mentors; freeze the results; rerun the pipeline from scratch.
