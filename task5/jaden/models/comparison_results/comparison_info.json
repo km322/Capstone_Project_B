@@ -1,0 +1,24 @@
+{
+  "seed": 0,
+  "bad_rows_removed": 162,
+  "n_train": 13886,
+  "n_calibration": 1984,
+  "n_validation": 3968,
+  "feature_columns": [
+    "RLTS_e",
+    "RLTS_i",
+    "RLNS_e",
+    "TAUS_i",
+    "log10_XNUE",
+    "RMIN_LOC"
+  ],
+  "targets": [
+    "Q_e",
+    "Q_i",
+    "Gamma_e"
+  ],
+  "interval_level": 0.9,
+  "interval_calibration": "held-out split conformal; quantile model widens its conditional quantile band",
+  "gp_approximation": "RBF Nystr\u00f6m features with Bayesian ridge posterior variance (384 components)",
+  "validation_only": true
+}
