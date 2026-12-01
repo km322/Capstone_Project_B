@@ -3,7 +3,7 @@
 Make every TGLF case for Ketan's Task 4, starting from tools/make_db_template.py.
 
 Run from inside the unpacked task4_d3d folder:
-    python ../../task4/ketan/make_cases.py
+    python ../../../src/tglf/make_cases.py
 
 1. The DIII-D database: 3000 cases with the shared recipe, in d3d_mydb_<SEED>/data/cNNNN/tglf_sat2/input.tglf,
    plus d3d_mydb_<SEED>/cases.csv (radius, the five factors, and the new values as written).

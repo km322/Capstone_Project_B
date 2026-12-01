@@ -1,5 +1,5 @@
 {
-  "_comment": "Model and experiment settings for every task. run.py test overrides these with test/test-params.json.",
+  "_comment": "Model and experiment settings for every task. run.py test overrides these with test/test-config.json.",
   "seed": 0,
   "level": 0.9,
   "cvae": {

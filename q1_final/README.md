@@ -77,7 +77,7 @@ All commands run from `q1_final/`. Each target writes CSV tables, LaTeX tables a
 | `python run.py all` | everything above, in order | about 1 hour |
 | `python run.py test` | every target on `test/testdata/` (tiny models; checks the code runs) | about 1 min |
 | `python run.py report` | `report/report.pdf` (needs `latexmk` + XeLaTeX, or upload `report/` to Overleaf) | 30 s |
-| `python run.py clean` | removes `results/` and `data/processed/` | |
+| `python run.py clean` | removes `results/`, `data/processed/`, `test/results/` and `test/testdata/processed/` | |
 
 Every setting lives in `config/params.json`: the network size, the training options, the number of ensemble members, the learning-curve sizes and the Task 7 ladder. Change a setting there, not in the code. All randomness is seeded: the splits use seed 0, and CVAE member *i* uses seed *i*. Rerunning a target on the same machine reproduces its numbers. On a different CPU or PyTorch build, the networks' results can differ in the third decimal.
 
@@ -127,6 +127,7 @@ q1_final/
     tglf/                optional: scripts that generated our TGLF runs (needs GACODE; see src/tglf/README.md)
   notebooks/             one display notebook per task
   test/                  test-config.json, make_testdata.py and the committed sample in testdata/
+  jay_tests/             Jay's standalone MLP and GP runs on the common seed-0 split (not called by run.py)
   report/                report.tex, reference.bib, style/ (course template), figure/, table/
   data/, results/        made by the build (gitignored)
 ```

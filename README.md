@@ -12,7 +12,7 @@ Our goal is to improve TGLF's saturation rule using CGYRO data:
 2. Reproduce the existing "SAT" fit with a simple regression.
 3. Try neural-network approaches to fit the saturation coefficients.
 
-In Quarter 1 we built the groundwork: tables of TGLF inputs and fluxes (Task 1), neural-network surrogates that reproduce TGLF's fluxes on a 5000-case scan (Task 2), and calibrated error bars for those surrogates (Task 3). The Quarter 1 report is in `report/`.
+In Quarter 1 we built the groundwork: tables of TGLF inputs and fluxes (Task 1), neural-network surrogates that reproduce TGLF's fluxes on a 5000-case scan (Task 2), and calibrated error bars for those surrogates (Task 3). The Quarter 1 final submission (code, `run.py` build script and report) is in `q1_final/`; see `q1_final/README.md`. Quick check: `cd q1_final && pip install -r requirements.txt && python run.py test`. The Quarter 2 proposal is in `q2_proj/`.
 
 ## Data
 
@@ -83,7 +83,7 @@ requirements.txt
 data/                                    raw data (gitignored)
 database/                                group_b_tglf_database.csv: every Group B TGLF run (75,928), one row each, in Team A's column layout plus set, discharge, f_q, f_s, isotope, SHEAR
                                          make_tglf1m.py, run_tglf1m.py, run_tglf1m.sh: the 1M TGLF run for a general surrogate (plan and results in database/tglf1m/, gitignored)
-report/                                  Quarter 1 report (LaTeX, course template): report.tex, reference.bib, figure/, style/
+report/                                  Quarter 1 checkpoint report (LaTeX, course template): report.tex, reference.bib, figure/, style/
 task1/                                   Task 1: build and explore the SAT3 table
   ketan/introduction_to_data.ipynb         notebook, writes sat3_tglf_table.csv
   jaden/task1_sat3_database.ipynb          notebook, with outputs/ and jaden_sat3_tglf_table.csv

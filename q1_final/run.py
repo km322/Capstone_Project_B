@@ -4,9 +4,9 @@
     python run.py data            unpack the archives and write data/processed/*.csv
     python run.py task1 ... task7 one task's results in results/<task>/
     python run.py all             data, then task1 to task7 in order
-    python run.py test            the whole pipeline on the small sample in test/testdata/ (a few minutes)
+    python run.py test            the whole pipeline on the small sample in test/testdata/ (about 1 minute)
     python run.py report          copy result tables and figures into report/ and build report/report.pdf
-    python run.py clean           delete results/ and data/processed/ (keeps data/raw/ and data/archives/)
+    python run.py clean           delete results/, data/processed/ and the test outputs (keeps data/raw/ and data/archives/)
 
 Several targets can be given at once (python run.py task5 task6). --config FILE overrides config/*.json with a JSON
 file of the form {"data": {...}, "params": {...}}; `test` uses test/test-config.json.
@@ -96,6 +96,7 @@ def main(argv=None):
             build_report(cfg)
         elif target == "clean":
             clean(cfg)
+            clean(Config(overrides=ROOT / "test" / "test-config.json"))
         else:
             run_task(target, cfg)
 
