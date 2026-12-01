@@ -1,0 +1,36 @@
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Arial", "fontSize": "16px", "primaryTextColor": "#222222", "textColor": "#222222", "nodeTextColor": "#222222", "lineColor": "#666666", "background": "#ffffff", "edgeLabelBackground": "#ffffff"}, "themeCSS": ".label, .cluster-label, .edgeLabel { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .hide, .edge-thickness-invisible { display: none; } .ghost foreignObject, .ghost foreignObject * { overflow: visible !important; } .edgeLabel p { color: #6B6B6B; font-style: italic; padding: 0 4px; } .data foreignObject { overflow: visible !important; } .out rect.label-container { rx: 51.688px; ry: 51.688px; }", "flowchart": {"useMaxWidth": false, "curve": "basis", "padding": 10, "nodeSpacing": 14, "rankSpacing": 56, "diagramPadding": 5, "htmlLabels": true}}}%%
+flowchart LR
+  %% T0, B0: hidden ghosts that keep the dashed data arrows exactly horizontal
+  %% M: ghost holding the f-to-g arrow, drawn in CSS; its pixel offsets are tuned to this exact
+  %% layout (labels, font, spacing) and must be re-measured if any of those change
+  %% Y: rounded box made a pill by CSS (rx = ry = half its height) so the arrow into it ends level
+  T0[" "]:::hide
+  DT[("<div style='min-width:164px; line-height:20px'><b>10<sup style='line-height:0'>6</sup> TGLF runs</b></div>")]:::data
+  X["<span style='font-size:24px'><b><i>x</i></b></span><div style='min-width:134px'><b>plasma inputs</b></div><div style='font-size:15px'><span style='color:#6B6B6B'>gradients, <i>q</i>, <i>ŝ</i>, …</span></div>"]:::inp
+  DC[("<div style='min-width:164px; line-height:20px'><b>~200 CGYRO cases</b></div>")]:::data
+  F("<span style='font-size:24px; color:#2F6FD8'><b><i>f</i><sub>θ</sub></b></span><div style='min-width:162px'><b>TGLF surrogate</b></div><div style='font-size:15px'><span style='color:#6B6B6B'>one model, ~10<sup style='line-height:0'>5</sup>× faster</span></div>"):::surr
+  M["<div style='position:relative'><div style='position:absolute; left:-0.5px; top:-48.12px; width:0px; height:89.05px; border-left:1px solid rgb(102,102,102)'></div><div style='position:absolute; left:-4.00px; top:40.92px; width:0px; height:0px; border-left:4.0px solid transparent; border-right:4.0px solid transparent; border-top:8px solid rgb(102,102,102)'></div></div>"]:::ghost
+  G("<span style='font-size:24px; color:#1F9D8A'><b><i>g</i><sub>φ</sub></b></span><div style='min-width:162px'><b>CGYRO correction</b></div><div style='font-size:15px'><span style='color:#6B6B6B'>scale + offset per flux</span></div>"):::corr
+  S(("<div style='padding:0 6px'><span style='font-size:28px'>+</span></div>")):::sum
+  Y("<span style='font-size:22px; color:#D98A1C'><b><i>Q</i><sub>i</sub>, <i>Q</i><sub>e</sub>, Γ<sub>e</sub></b></span><div style='min-width:206px'><b>CGYRO-corrected fluxes</b></div><div style='font-size:15px'><span style='color:#6B6B6B'>with 90% error bars</span></div>"):::out
+  B0[" "]:::hide
+  T0 ~~~ F
+  DT -. trains .-> F
+  X --> F
+  X ~~~ M
+  X --> G
+  DC -. fits .-> G
+  B0 ~~~ G
+  F --> S
+  M ~~~ S
+  G --> S
+  S --> Y
+  linkStyle 1,5 stroke:#8A8A8A,stroke-width:1.5px,stroke-dasharray:3 2
+  classDef data fill:#FFFFFF,stroke:#8A8A8A,stroke-width:1.5px
+  classDef inp fill:#FFFFFF,stroke:#6B6B6B,stroke-width:1.5px
+  classDef surr fill:#EAF1FB,stroke:#2F6FD8,stroke-width:2px
+  classDef corr fill:#E6F4F1,stroke:#1F9D8A,stroke-width:2px
+  classDef sum fill:#FFFFFF,stroke:#6B6B6B,stroke-width:2px
+  classDef out fill:#FBF1E2,stroke:#D98A1C,stroke-width:2px
+  classDef ghost fill:none,stroke:none
+  classDef hide fill:none,stroke:none
