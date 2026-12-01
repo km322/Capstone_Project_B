@@ -11,7 +11,10 @@ Ketan & One CVAE, own spread & $1.645$ & $1.645$ & $1.645$ & $39$ & $36$ & $38$ 
 \addlinespace
 Jaden & Raw ensemble (10 MLPs)$^\dagger$ & $1.645$ & $1.645$ & $1.645$ & $72.7$ & $67.5$ & $88.4$ \\
  & Calibrated ensemble & $2.838$ & $3.275$ & $1.857$ & $87.7$ & $88.4$ & $90.5$ \\
+\addlinespace
+Jay & Raw Gaussian process & $1.645$ & $1.645$ & $1.645$ & $92.3$ & $89.9$ & $92.5$ \\
+ & Calibrated Gaussian process & $1.365$ & $1.522$ & $1.429$ & $88.3$ & $87.9$ & $90.1$ \\
 \bottomrule
 \end{tabular*}
 \par\smallskip
-\parbox{\linewidth}{\scriptsize\raggedright Share of the 750 test cases whose TGLF flux lies inside the 90\% interval (target 90\%). Interval $=$ prediction $\pm$ multiplier $\times$ spread. Ketan: $\sinh^{-1}$ scale, seed-0 split; spread $=$ own $z$-spread of one CVAE, or $\sqrt{\text{disagreement}^2+\text{mean own spread}^2}$ for the ensemble. Jaden: gyro-Bohm units, seed-42 split; spread $=$ standard deviation of the 10 members. Calibrated multipliers are the 90th percentile of $|\text{error}|/\text{spread}$ on the validation set. \\ $^\dagger$Derived from Jaden's saved test predictions by dividing the calibrated half-width by the multiplier.}
+\parbox{\linewidth}{\scriptsize\raggedright Share of the 750 test cases whose TGLF flux lies inside the 90\% interval (target 90\%). Interval $=$ prediction $\pm$ multiplier $\times$ spread. Ketan: $\sinh^{-1}$ scale, seed-0 split; spread $=$ own $z$-spread of one CVAE, or $\sqrt{\text{disagreement}^2+\text{mean own spread}^2}$ for the ensemble. Jaden: gyro-Bohm units, seed-42 split; spread $=$ standard deviation of the 10 members. Jay: $\sinh^{-1}$ scale, seed-0 split; spread $=$ the Gaussian process's own standard deviation. Calibrated multipliers are the 90th percentile of $|\text{error}|/\text{spread}$ on the validation set. \\ $^\dagger$Derived from Jaden's saved test predictions by dividing the calibrated half-width by the multiplier.}

@@ -1,6 +1,8 @@
 """Write the report's Task 4-7 tables (report/table/*.tex) from results/<task>/*.csv, so every number in them comes
 from the build. Called by `python run.py report`; a table whose results are missing keeps its committed copy."""
 
+from pathlib import Path
+
 import pandas as pd
 
 FLUX = {"Q_i": "$Q_i$", "Q_e": "$Q_e$", "Gamma_e": r"$\Gamma_e$"}
@@ -37,7 +39,16 @@ def task5_comparison(results):
         if model == "CVAE ensemble":
             cells = [rf"\textbf{{{c}}}" for c in cells]
         body.append(" & ".join(cells) + r" \\")
+        if model == "CVAE ensemble":
+            body.append(" & ".join(jay_mlp_cells()) + r" \\")
     return _wrap("Model", ["RMSE (arcsinh)", r"90\% coverage (\%)"], body)
+
+
+def jay_mlp_cells():
+    """Jay's bootstrapped MLPs on the same one-discharge split; scored in task7/jay, outside this build."""
+    path = Path(__file__).resolve().parents[2] / "task7" / "jay" / "results" / "ladder.csv"
+    r = pd.read_csv(path).set_index(["model", "set"]).loc[("Part A", "128913 validation")]
+    return ["Bootstrapped MLPs (8)"] + [f"{r[f'RMSE {t}']:.3f}" for t in ORDER] + [f"{100 * r[f'cover {t}']:.1f}" for t in ORDER]
 
 
 def task5_by_set(results):

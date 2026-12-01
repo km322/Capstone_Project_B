@@ -1,4 +1,5 @@
-"""Gaussian process on the common scan split (seed 0), with raw and conformal 90% error bars."""
+"""Gaussian process on the common scan split (seed 0), with raw and conformal 90% error bars, on the test set and, with
+--ood, on the nine out-of-range sets (scan_db_outside, 30 runs each)."""
 import argparse
 import sys
 import time
@@ -38,6 +39,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scan", default=str(ROOT / "data/processed/scan_db.csv"))
     ap.add_argument("--out", default=str(ROOT / "results/jay"))
+    ap.add_argument("--ood", help="processed scan_db_outside.csv (column `set`); skipped if not given")
     ap.add_argument("--max-train", type=int, default=0, help="subsample training runs if the fit is too slow")
     args = ap.parse_args()
 
@@ -53,6 +55,14 @@ def main():
     xs = StandardScaler().fit(X.values[itr])
     Xtr, Xva, Xte = (xs.transform(X.values[i]) for i in (itr, iva, ite))
     d = Xtr.shape[1]
+
+    ood = None
+    if args.ood:
+        ood = pd.read_csv(args.ood)
+        Xood = xs.transform(features(ood).values)
+        Yood = np.arcsinh(ood[TARGETS].values)
+        half_ood, err_ood = np.zeros_like(Yood), np.zeros_like(Yood)
+        half_test, err_test = np.zeros_like(Y[ite]), np.zeros_like(Y[ite])
 
     rows, lengths, preds = [], {}, {"case": scan.index[ite]}
     for j, t in enumerate(TARGETS):
@@ -78,6 +88,10 @@ def main():
         n = len(iva)
         k = np.quantile(np.abs(yv - mv) / sv, min(1.0, 0.9 * (1 + 1 / n)), method="higher")
         err = np.abs(yt - mt)
+        if ood is not None:
+            mo, so = predict(Xood)
+            half_ood[:, j], err_ood[:, j] = k * so, np.abs(Yood[:, j] - mo)
+            half_test[:, j], err_test[:, j] = k * st, err
         rows.append({
             "flux": t,
             "RMSE (asinh)": mean_squared_error(yt, mt) ** 0.5,
@@ -102,6 +116,17 @@ def main():
     ls = pd.DataFrame(lengths, index=X.columns).round(3)
     ls.to_csv(out / "gp_length_scales.csv")
     pd.DataFrame(preds).to_csv(out / "gp_test_predictions.csv", index=False)
+    if ood is not None:
+        rmse = lambda e: np.sqrt(np.mean(e ** 2))
+        table = {"test (inside)": {"runs": len(ite), "coverage": np.mean(err_test <= half_test), "error vs test": 1.0, "bar vs test": 1.0}}
+        for name in ood["set"].unique():
+            use = (ood["set"] == name).values
+            table[name] = {"runs": int(use.sum()), "coverage": np.mean(err_ood[use] <= half_ood[use]),
+                           "error vs test": rmse(err_ood[use]) / rmse(err_test), "bar vs test": half_ood[use].mean() / half_test.mean()}
+        ood_table = pd.DataFrame(table).T.round(4)
+        ood_table.index.name = "set"
+        ood_table.to_csv(out / "gp_ood.csv")
+        print(ood_table)
     pd.set_option("display.width", 200)
     print(res.T)
     print("\nlength scales (standardized inputs; small = the flux depends strongly on that input):")
