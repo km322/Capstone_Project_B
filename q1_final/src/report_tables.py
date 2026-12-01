@@ -74,7 +74,7 @@ def task7_ladder(results):
             continue
         a, b = lad.loc[(model, "second, 13 radii")], lad.loc[(model, "second varied")]
         body.append(" & ".join([label] + [f"{a[f'RMSE {t}']:.2f}" for t in ORDER] + [f"{100 * b[f'coverage {t}']:.0f}" for t in ORDER]) + r" \\")
-    return _wrap("Model", ["RMSE, 13 radii of 193870", r"Coverage, 520 varied runs (\%)"], body)
+    return _wrap("Model", ["RMSE, 13 radii of 193870", r"Coverage, 517 varied runs (\%)"], body)
 
 
 TABLES = {"task5_comparison.tex": task5_comparison, "task5_by_set.tex": task5_by_set, "task6_fits.tex": task6_fits,
