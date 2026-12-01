@@ -42,12 +42,12 @@ Train TGLF-WINN on all runs and check it against its paper; score all four model
 Week 3\newline {\color{darkgray} Jan 18--22} &
 Fit the CGYRO correction to the VAE ensemble (a few parameters per flux) &
 Set up the leave-cases-out CGYRO folds (whole scan points held out); fit the MLP's correction &
-Benchmark: score TGLF-SAT2 and SAT3 against CGYRO (MARE with bootstrap intervals); fit TGLF-NN's correction &
+Benchmark: score TGLF-SAT2 and SAT3 against CGYRO (MARE with bootstrap intervals); fit TGLF-NN's correction; save spectra, rebuild flux &
 Agree on one correction design for all models; fit TGLF-WINN's correction \\ \addlinespace[3pt]
 Week 4\newline {\color{darkgray} Jan 25--29} &
 Recheck the ensemble's error bars after the correction; start report: data and campaign &
 Comparison table and parity plots: all models vs.\ TGLF-SAT2 and SAT3 against CGYRO; speed benchmark; start report: evaluation &
-Physics-trend checks for all models (temperature-gradient scaling, isotope order); start report: introduction &
+Physics-trend checks for all models (temperature-gradient scaling, isotope order); start report: introduction (the extra's isotope test) &
 \textbf{Pick the final model:} test the hypothesis ($R^2 \ge 0.99$ vs.\ TGLF; MARE within 5 points of TGLF-SAT2's; at least $10^{5}\times$ faster) \\ \addlinespace[3pt]
 \phaserow{Finish: improve, release and present the final model}
 Week 5\newline {\color{darkgray} Feb 1--5} &
@@ -70,7 +70,7 @@ Rerun the full pipeline (\texttt{run.py all}) from a clean environment; README w
 
 \vspace{6pt}
 \textbf{After the main goal: optional stretch goal (Weeks 8--9); submission and showcase (Week 10); paper (Week 11+, Spring quarter)}\\[2pt]
-Stretch goal: better accuracy than TGLF, a corrected model that beats TGLF-SAT2 against CGYRO. Extras, one picked at the Week 7 checkpoint from our results: outlier-resilient training; a saturation rule for TGLF fitted to CGYRO; choosing new CGYRO cases for our mentors; $R^2 = 0.999$ against TGLF. The stretch goal and extras are not required.\\[2pt]
+Stretch goal: better accuracy than TGLF, a corrected model that beats TGLF-SAT3 on the cases it was not fitted to against CGYRO. Extras, one picked at the Week 7 checkpoint from our results: outlier-resilient training; a saturation rule for TGLF fitted to CGYRO; choosing new CGYRO cases for our mentors; $R^2 = 0.999$ against TGLF. The stretch goal and extras are not required.\\[2pt]
 \begin{tabular}{P{0.6in}P{2.3in}P{2.3in}P{2.3in}P{2.2in}}
 \toprule
 \textbf{Week} & \textbf{Ketan Mittal} & \textbf{Jaden Goelkel} & \textbf{Jay Manjrekar} & \textbf{Whole group}\\
@@ -78,13 +78,13 @@ Stretch goal: better accuracy than TGLF, a corrected model that beats TGLF-SAT2 
 Week 8\newline {\color{darkgray} Feb 22--26} &
 Build the extra's data (outlier flags, candidate CGYRO inputs or new TGLF runs) &
 Fix issues the mentors found in the tool; retrain with the extra through \texttt{train} &
-Fit the saturation rule, or check the candidate CGYRO cases &
+Refit SAT3's coefficients on all CGYRO cases, or check the candidate CGYRO cases &
 Friday check of the extra's first results \\ \addlinespace[3pt]
 Week 9\newline {\color{darkgray} Mar 1--5} &
 Coverage table for the changed model, for the report &
 Score the changed model against the frozen model; if better, release it in the tool &
-Add any stretch result to the report and poster &
-Presentation checkpoint (required); stretch test: does the corrected model beat TGLF-SAT2 against CGYRO? Keep a change only if it helps \\
+Saturation rule: add one learned term and score vs.\ SAT2 and SAT3 on held-out cases; add any stretch result to the report and poster &
+Presentation checkpoint (required); stretch test: does the corrected model beat TGLF-SAT3 against CGYRO? Keep a change only if it helps \\
 \midrule
 Week 10\newline {\color{darkgray} Mar 8--13} &
 Tag the repository release &
