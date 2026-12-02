@@ -274,7 +274,7 @@ def same_plan(a, b):
         return False
     for col in a.columns[1:]:
         x, y = a[col], b[col]
-        if x.dtype == object or y.dtype == object:
+        if not (pd.api.types.is_numeric_dtype(x) and pd.api.types.is_numeric_dtype(y)):
             if not (x.fillna("") == y.fillna("")).all():
                 return False
         elif not np.allclose(x, y, rtol=1e-12, atol=0, equal_nan=True):
