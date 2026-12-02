@@ -2,7 +2,7 @@
 """
 Run TGLF on the 1M campaign made by make_tglf1m.py, crash-safe, keeping no case folders.
 
-    python database/run_tglf1m.py                     # every plan chunk in order (usually started by run_tglf1m.sh)
+    python database/run_tglf1m.py                     # plan chunks 0 - 99, then the gap chunks 200 - 219 (usually by run_tglf1m.sh)
     python database/run_tglf1m.py --max-runs 400      # a pilot: stop after 400 TGLF runs
     python database/run_tglf1m.py -nproc 4            # fewer at once (at most 80 percent of the cores)
     python database/run_tglf1m.py --first-chunk 100   # a second, new 1M: plan chunks 100 - 199 only
@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from make_tglf1m import CHUNK, N_RUNS, PLAN, REPO, SEED, VARIED, input_text
+from make_tglf1m import CHUNK, N_RUNS, PLAN, REPO, SEED, VARIED, input_text, is_gap
 
 OUT = REPO / "database" / "tglf1m" / "results"
 DATABASE = REPO / "database" / "group_b_tglf_database.csv"
@@ -337,7 +337,8 @@ def main():
 
     first = args.first_chunk
     chunks = [p for p in sorted(PLAN.glob("chunk_[0-9][0-9][0-9].csv"))
-              if first <= int(p.stem.split("_")[1]) < first + N_RUNS // CHUNK]
+              if first <= int(p.stem.split("_")[1]) < first + N_RUNS // CHUNK
+              or (first == 0 and is_gap(int(p.stem.split("_")[1])))]
     if not chunks:
         raise SystemExit(f"no plan chunks from {first} on in {PLAN}; run make_tglf1m.py --first-chunk {first} first")
     if shutil.which("tglf") is None:
