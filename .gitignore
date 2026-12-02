@@ -35,3 +35,6 @@ task5/ketan/mac_mini_tests/run.log
 
 # 1M TGLF campaign: plan, results and log (share results with run_tglf1m.py --export)
 database/tglf1m/
+
+# elevator pitch recordings (submitted as YouTube links)
+*.mov
