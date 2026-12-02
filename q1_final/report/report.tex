@@ -215,7 +215,7 @@ Validation error falls steadily as training runs are added (Figure~\ref{fig:task
 \subsection{Transfer to a second discharge}
 \label{sec:transfer}
 
-On discharge 193870, the one-discharge model's error is several times what it is on the first discharge, and its error bars cover only 42 to 64 percent of the varied runs (Table~\ref{tab:task7}). Wider factor ranges leave the error unchanged and narrow the bars, cutting coverage further. Varying $q$ and shear and adding them as inputs lowers the error for $Q_e$ and $\Gamma_e$ but not for $Q_i$, and the bars stay too narrow. The general runs, with all 18 inputs, cut the error several-fold compared with the one-discharge model and restore coverage to 85 to 91 percent, at a small cost in accuracy on the first discharge.
+On discharge 193870, the one-discharge model's error is several times what it is on the first discharge, and its error bars cover only 42 to 64 percent of the varied runs (Table~\ref{tab:task7}). Wider factor ranges leave the error unchanged and narrow the bars, cutting coverage further. Varying $q$ and shear and adding them as inputs lowers the error for $Q_e$ and $\Gamma_e$ but not for $Q_i$, and the bars stay too narrow. The general runs, with all 18 inputs, cut the error several-fold compared with the one-discharge model and restore coverage to 85 to 91 percent, at a small cost in accuracy on the first discharge. On the discharge's own flux surfaces (Figure~\ref{fig:cross_section}), this 18-input ensemble follows TGLF from core to edge; its largest heat-flux misses are in the core, up to 2.5 times TGLF's $Q_i$ at $r/a=0.30$, where its error bars are widest.
 
 \textbf{More runs or more inputs?} Jay's bootstrapped MLPs fail on the second discharge in the same way, which suggests that the failure does not come from one model type. More runs alone help only a little; letting the model see the plasma and shape inputs as well helps far more, in every pair of retrained models, while neither group helps alone, and the shape inputs alone make the error worse. The plasma inputs do not differ between the discharges but vary in the general runs, so a model that cannot see them reads their effect as noise that hides what the shape does. The six-input model is often confidently wrong, and distance from the training data does not reliably flag its misses. The ion heat flux in the core stays the weakest prediction even with all 18 inputs.
 
@@ -225,6 +225,13 @@ On discharge 193870, the one-discharge model's error is several times what it is
   \label{tab:task7}
   \input{table/task7_ladder}
 \end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics{figure/task7_cross_section.pdf}
+  \caption{TGLF (top halves) and the 18-input CVAE ensemble (bottom halves; last row of Table~\ref{tab:task7}) on the flux surfaces of discharge 193870, which the ensemble never trained on. Ticks mark the 13 radii; colors between them are interpolated. Hatched regions have no runs, and the outer boundary is extrapolated.}
+  \label{fig:cross_section}
+\end{figure}
 
 \section{Discussion}
 \label{sec:discussion}
