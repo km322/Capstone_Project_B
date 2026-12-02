@@ -105,6 +105,7 @@ task4/                                   Task 4: build a DIII-D TGLF database
 task5/ketan/                             Task 5 (Part A): surrogate.py (shared code), task5_surrogate.ipynb, results/ (trained ensemble, predictions)
 task6/ketan/                             Task 6 (Part B): task6_learning_curve.ipynb, learning.py, results/ (cached sweeps)
 task7/ketan/                             Task 7 (Part C): task7_second_discharge.ipynb, results/
+task7/jay/                               Task 7 (Part C), Jay: task7_second_discharge_jay.ipynb, results/ (ladder.csv feeds the Q1 report's Task 5 table)
 papers/                                  papers we build on
 presentation/                            Week 5 check-in slides; Capstone_1B_Task4_5.key/.pdf (Tasks 4 and 5, built by task4_5/make_figures.py and build_keynote.py)
 ```

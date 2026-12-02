@@ -127,7 +127,7 @@ q1_final/
     tglf/                optional: scripts that generated our TGLF runs (needs GACODE; see src/tglf/README.md)
   notebooks/             one display notebook per task
   test/                  test-config.json, make_testdata.py and the committed sample in testdata/
-  jay_tests/             Jay's standalone MLP and GP runs on the common seed-0 split (not called by run.py)
+  jay_tests/             Jay's standalone MLP and GP runs on the common seed-0 split (not called by run.py); gp_outputs/ holds the report's GP numbers
   report/                report.tex, reference.bib, style/ (course template), figure/, table/
   data/, results/        made by the build (gitignored)
 ```

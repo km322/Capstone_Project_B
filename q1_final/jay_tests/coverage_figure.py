@@ -36,8 +36,8 @@ def jaden_coverage():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--gp", default=str(ROOT / "jay_tests/gp_outputs/gp_ood.csv"))
-    ap.add_argument("--out", default=str(ROOT / "report/figure/coverage.pdf"))
+    ap.add_argument("--gp", default=str(ROOT / "results/jay/gp_ood.csv"))
+    ap.add_argument("--out", default=str(ROOT / "results/jay/coverage_gp.pdf"))
     args = ap.parse_args()
     gp = pd.read_csv(args.gp, index_col="set")
     short = gp[(gp.index != "test (inside)") & (gp["runs"] != RUNS)]

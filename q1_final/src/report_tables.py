@@ -1,5 +1,6 @@
-"""Write the report's Task 4-7 tables (report/table/*.tex) from results/<task>/*.csv, so every number in them comes
-from the build. Called by `python run.py report`; a table whose results are missing keeps its committed copy."""
+"""Write the report's Task 5-7 tables (report/table/*.tex) from results/<task>/*.csv, so their numbers come from the
+build, except the Bootstrapped MLPs row of task5_comparison.tex, which is read from ../task7/jay/results/ladder.csv
+(Jay's Task 7 notebook). Called by `python run.py report`; a table whose results are missing keeps its committed copy."""
 
 from pathlib import Path
 
@@ -47,7 +48,10 @@ def task5_comparison(results):
 def jay_mlp_cells():
     """Jay's bootstrapped MLPs on the same one-discharge split; scored in task7/jay, outside this build."""
     path = Path(__file__).resolve().parents[2] / "task7" / "jay" / "results" / "ladder.csv"
-    r = pd.read_csv(path).set_index(["model", "set"]).loc[("Part A", "128913 validation")]
+    lad = pd.read_csv(path).set_index(["model", "set"])
+    if ("Part A", "128913 validation") not in lad.index:
+        raise FileNotFoundError(2, "no Part A / 128913 validation row", str(path))
+    r = lad.loc[("Part A", "128913 validation")]
     return ["Bootstrapped MLPs (8)"] + [f"{r[f'RMSE {t}']:.3f}" for t in ORDER] + [f"{100 * r[f'cover {t}']:.1f}" for t in ORDER]
 
 

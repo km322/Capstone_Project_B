@@ -17,7 +17,7 @@ Jaden & Linear (log1p) & seed 42 & $0.857$ & $0.813$ & $0.817$ & $0.815$ & $0.53
  & MLP & seed 42 & $0.929$ & $0.934$ & $0.941$ & $0.954$ & $0.950$ & $0.688$ \\
  & MLP ensemble (10) & seed 42 & $0.938$ & $0.945$ & $0.946$ & $0.961$ & $0.963$ & $0.857$ \\
 \addlinespace
-\multicolumn{9}{@{}l}{\textit{Jay: entries marked $\S$ hold $R^2$ of $\log_{10} Q$ instead of the asinh}} \\
+\multicolumn{9}{@{}l}{\textit{Jay: entries marked $\S$ hold $R^2$ of $\log_{10} Q$ instead of asinh $R^2$}} \\
 Jay & Linear (log10) & seed 42 & n/a & $0.790$$^\S$ & n/a & $0.809$$^\S$ & $0.535$ & n/a \\
  & Polynomial (deg.\ 3) & seed 42 & n/a & $0.906$$^\S$ & n/a & $0.913$$^\S$ & $0.895$ & n/a \\
  & MLP & seed 42 & n/a & $0.934$$^\S$ & n/a & $0.956$$^\S$ & $0.966$ & n/a \\
@@ -25,4 +25,4 @@ Jay & Linear (log10) & seed 42 & n/a & $0.790$$^\S$ & n/a & $0.809$$^\S$ & $0.53
 \bottomrule
 \end{tabular*}
 \par\smallskip
-\parbox{\linewidth}{\scriptsize\raggedright $R^2$ on each author's held-out test set of 750 cases. gB: $R^2$ of the flux in gyro-Bohm units. asinh: $R^2$ of $\sinh^{-1}$ of the flux. Seed 0: 70/15/15 split of all 5,000 runs (Ketan's models and Jay's Gaussian process); seed 42: Jaden's and Jay's split of the 4,996 runs with $Q_i>0$ (the two seed-42 test sets are identical; the seed-0 test set shares 118 of its 750 cases with them). n/a: not available. Ketan's mean baseline is the training mean of $\sinh^{-1}$ flux, so its gB $R^2$ is below 0. \\ $^\dagger$Derived from the printed $\sinh^{-1}$ RMSE as $1-(\mathrm{RMSE}/\sigma)^2$, where $\sigma$ is the test RMSE of the training-mean predictor on the same split (RMSE printed to 3 decimals, so $\pm0.001$). \\ $^\S$$R^2$ of $\log_{10} Q$, not of $\sinh^{-1} Q$ (these models train on $\log_{10} Q$); no test predictions were saved for them, so their gB $R^2$ for $Q$ and their asinh $R^2$ are unavailable.}
+\parbox{\linewidth}{\scriptsize\raggedright $R^2$ on the 750-case held-out test set of the split in the Split column. gB: $R^2$ of the flux in gyro-Bohm units. asinh: $R^2$ of $\sinh^{-1}$ of the flux. Seed 0: 70/15/15 split of all 5,000 runs (Ketan's models and Jay's Gaussian process); seed 42: Jaden's and Jay's split of the 4,996 runs with $Q_i>0$ (the two seed-42 test sets are identical; the seed-0 test set shares 118 of its 750 cases with them). n/a: not available. Ketan's mean baseline is the training mean of $\sinh^{-1}$ flux, so its gB $R^2$ is below 0. \\ $^\dagger$Derived from the printed $\sinh^{-1}$ RMSE as $1-(\mathrm{RMSE}/\sigma)^2$, where $\sigma$ is the test RMSE of the training-mean predictor on the same split (RMSE printed to 3 decimals, so $\pm0.001$). \\ $^\S$$R^2$ of $\log_{10} Q$, not of $\sinh^{-1} Q$ (these models train on $\log_{10} Q$); no test predictions were saved for them, so their gB $R^2$ for $Q$ and their asinh $R^2$ are unavailable.}

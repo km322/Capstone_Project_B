@@ -1083,7 +1083,7 @@ FUNCTION {format.url}
 FUNCTION {format.doi}
 { doi empty$ bst.show.doi not or
     { "" }
-    { bst.doi.pre doi * bst.doi.post * }
+    { ". \href{https://doi.org/" doi * "}{\mbox{\nolinkurl{doi:" * doi * "}}}" * }  % print the DOI itself, as the mentors asked
   if$
 }
 
