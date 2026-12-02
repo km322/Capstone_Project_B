@@ -6,6 +6,7 @@ Run TGLF on the 1M campaign made by make_tglf1m.py, crash-safe, keeping no case 
     python database/run_tglf1m.py --max-runs 400      # a pilot: stop after 400 TGLF runs
     python database/run_tglf1m.py -nproc 4            # fewer at once (at most 80 percent of the cores)
     python database/run_tglf1m.py --first-chunk 100   # a second, new 1M: plan chunks 100 - 199 only
+    python database/run_tglf1m.py --first-chunk 200   # the gap runs: plan chunks 200 - 219
     python database/run_tglf1m.py --status            # runs done, failures and run time by setting, time left
     python database/run_tglf1m.py --export all.csv    # one CSV: database/group_b_tglf_database.csv plus every run here
 

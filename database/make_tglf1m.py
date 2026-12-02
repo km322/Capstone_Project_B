@@ -5,13 +5,22 @@ Make the inputs of the 1M TGLF campaign: 1,000,000 TGLF runs for a general TGLF 
     python database/make_tglf1m.py               # write and check all 100 plan chunks
     python database/make_tglf1m.py --chunks 1    # only chunk 0 (10,000 runs)
     python database/make_tglf1m.py --first-chunk 100    # a second, new 1M: chunks 100 - 199 (cases c1000001 on)
-    python database/make_tglf1m.py --coverage    # also check that every input we have run before lies inside BOX
+    python database/make_tglf1m.py --coverage    # also check that every input we have run before lies inside WIDE
+    python database/make_tglf1m.py --replan      # rewrite the plans of chunks WIDEN_FROM on that have no results yet
+    python database/make_tglf1m.py --first-chunk 200    # the gap chunks 200 - 219 (cases c2000001 on), only in WIDE - BOX
 
 Every run draws all of its inputs at once, TGLF's resolution and model switches included, so a surrogate can learn how
 each one moves the fluxes. The plan is cut into chunks of 10,000 runs, and each chunk is its own Latin hypercube
 (seed SEED, chunk), so every chunk, and any set of finished chunks, covers the whole box evenly.
 
-    plasma and geometry  BOX: uniform, or log-uniform for the inputs in LOG; SHEAR sets Q_PRIME_LOC = s (q / r)^2
+Chunks WIDEN_FROM on draw from WIDE, which is BOX with S_KAPPA_LOC, S_DELTA_LOC and XNUE widened so the 2-species
+CGYRO runs we were given (data/ns2.jsonl: the shaped F90h and Z90h scans, the collisional Kumar_PI3 runs) fall inside;
+earlier chunks keep BOX, so their plans and results stay as they are. The GAP_CHUNKS chunks from GAP_FIRST fill the part
+of WIDE that BOX leaves out (S_KAPPA_LOC above 0.6, S_DELTA_LOC above 1 or XNUE above 3), which the BOX chunks never
+reached, so the whole of WIDE ends up covered about evenly: each is a Latin hypercube over WIDE with only its runs in
+that part kept.
+
+    plasma and geometry  BOX or WIDE: uniform, or log-uniform for the inputs in LOG; SHEAR sets Q_PRIME_LOC = s (q / r)^2
     species              NS = 2 (electrons, main ion) or 3 (plus a light impurity, ZS_3 = MASS_3 = Z from 4 to 10);
                          AS_2 and AS_3 follow from ZEFF and quasineutrality, RLNS_1 from the ion density gradients;
                          all ions share one temperature (TAUS, RLTS); NS = 3 runs have ZEFF 1.05 - 3 (an impurity
@@ -26,7 +35,8 @@ each one moves the fluxes. The plan is cut into chunks of 10,000 runs, and each 
 
 Writes database/tglf1m/plan/chunk_NNN.csv (gitignored): one row per run with every input that varies. Every row is
 checked before anything is written (box, quasineutrality, Zeff, nested flux surfaces, the input.tglf text reading back
-the same values). A chunk that already exists is left alone, but the script stops if it differs from the design.
+the same values). A chunk that already exists is left alone, but the script stops if it differs from the design, unless
+--replan is given and the chunk is WIDEN_FROM or later and has no results or failed runs in RESULTS yet.
 """
 import argparse
 from pathlib import Path
@@ -37,6 +47,7 @@ import pandas as pd
 REPO = Path(__file__).resolve().parents[1]
 DATA = REPO / "data"
 PLAN = REPO / "database" / "tglf1m" / "plan"
+RESULTS = REPO / "database" / "tglf1m" / "results"
 SEED = 200184200
 N_RUNS = 1_000_000
 CHUNK = 10_000
@@ -50,6 +61,10 @@ BOX = {
     "ZEFF": (1.05, 3.0), "ZS_3": (4.0, 10.0),
     "VPAR_1": (-0.3, 0.5), "VPAR_SHEAR_1": (-1.0, 2.0), "VEXB_SHEAR": (-0.2, 0.5),
 }
+WIDEN_FROM = 42
+WIDE = {**BOX, "S_KAPPA_LOC": (-0.1, 0.75), "S_DELTA_LOC": (-1.0, 1.3), "XNUE": (1e-3, 10.0)}
+GAP_FIRST = 200
+GAP_CHUNKS = 20
 LOG = {"Q_LOC", "TAUS_2", "XNUE", "BETAE"}
 GEOMETRY = ["KAPPA_LOC", "S_KAPPA_LOC", "DELTA_LOC", "S_DELTA_LOC", "ZETA_LOC", "S_ZETA_LOC", "DRMAJDX_LOC"]
 P_NS3 = 0.5
@@ -79,8 +94,22 @@ def latin_hypercube(rng, n, d):
     return (np.argsort(rng.random((n, d)), axis=0) + rng.random((n, d))) / n
 
 
-def scale(key, u):
-    lo, hi = BOX[key]
+def box_of(k):
+    """The box chunk k draws from: BOX before WIDEN_FROM, WIDE from it on."""
+    return WIDE if k >= WIDEN_FROM else BOX
+
+
+def is_gap(k):
+    return GAP_FIRST <= k < GAP_FIRST + GAP_CHUNKS
+
+
+def in_gap(t):
+    """True for the runs in WIDE that BOX leaves out."""
+    return np.logical_or.reduce([t[key] > BOX[key][1] for key in WIDE if WIDE[key] != BOX[key]])
+
+
+def scale(key, u, box):
+    lo, hi = box[key]
     return lo * (hi / lo) ** u if key in LOG else lo + (hi - lo) * u
 
 
@@ -113,16 +142,23 @@ def p_prime(t):
 def draw_chunk(k):
     """The 10,000 runs of chunk k, every value rounded to what input.tglf keeps."""
     rng = np.random.default_rng([SEED, k])
-    names = list(BOX) + SWITCHES
-    u = pd.DataFrame(latin_hypercube(rng, CHUNK, len(names)), columns=names)
-    t = pd.DataFrame({key: round6(scale(key, u[key])) for key in BOX})
+    box = box_of(k)
+    names = list(box) + SWITCHES
+    gap = is_gap(k)
+    u = pd.DataFrame(latin_hypercube(rng, 4 * CHUNK if gap else CHUNK, len(names)), columns=names)
+    t = pd.DataFrame({key: round6(scale(key, u[key], box)) for key in box})
+    if gap:
+        keep = np.flatnonzero(in_gap(t))[:CHUNK]
+        if len(keep) < CHUNK:
+            raise SystemExit(f"chunk {k}: only {len(keep)} draws in the gap")
+        u, t = u.iloc[keep].reset_index(drop=True), t.iloc[keep].reset_index(drop=True)
 
-    bad = miller_jacobian_min(t) <= 0
+    bad = (miller_jacobian_min(t) <= 0) | (gap & ~in_gap(t))
     redrawn = int(bad.sum())
     while bad.any():
         for key in GEOMETRY:
-            t.loc[bad, key] = round6(scale(key, rng.random(int(bad.sum()))))
-        bad = miller_jacobian_min(t) <= 0
+            t.loc[bad, key] = round6(scale(key, rng.random(int(bad.sum())), box))
+        bad = (miller_jacobian_min(t) <= 0) | (gap & ~in_gap(t))
 
     t["NS"] = np.where(u["ns"] < P_NS3, 3, 2)
     pick = np.array(NBASIS)[np.floor(u["nbasis"] * len(NBASIS)).astype(int)]
@@ -175,11 +211,14 @@ def read_input_text(text):
     return values
 
 
-def check_chunk(t):
-    """Raise if any run breaks the design; returns the number of runs checked."""
+def check_chunk(t, box, gap=False):
+    """Raise if any run breaks the design (box: the chunk's BOX or WIDE; gap: every run must be in WIDE - BOX);
+    returns the number of runs checked."""
     problems = []
+    if gap and not in_gap(t).all():
+        problems.append(f"{int((~in_gap(t)).sum())} runs of a gap chunk are inside BOX")
     three = t["NS"] == 3
-    for key, (lo, hi) in BOX.items():
+    for key, (lo, hi) in box.items():
         v, tol = t[key][three] if key in ("ZEFF", "ZS_3", "RLNS_3") else t[key], 1e-5 * (abs(lo) + abs(hi))
         if ((v < lo - tol) | (v > hi + tol)).any():
             problems.append(f"{key} outside {lo} - {hi}")
@@ -243,8 +282,19 @@ def same_plan(a, b):
     return True
 
 
+def started(k):
+    """True if RESULTS has finished or failed runs of chunk k."""
+    return any((RESULTS / f"chunk_{k:03d}{end}").is_file() for end in (".csv", "_failed.csv", "_spectra.npz"))
+
+
+def write_plan(path, t):
+    tmp = path.with_name(path.name + ".tmp")
+    t.to_csv(tmp, index=False)
+    tmp.replace(path)
+
+
 def coverage():
-    """Every input we have run before (both DIII-D discharges, the SAT3 CGYRO cases, database/) against BOX."""
+    """Every input we have run before (both DIII-D discharges, the SAT3 CGYRO cases, database/) against WIDE."""
     anchors = []
     for folder in [DATA / "task4_d3d" / "d3d_profile", DATA / "d3d_profile_test", DATA / "d3d_profile_second"]:
         anchors += [read_input_text("\n".join(line for line in p.read_text().splitlines() if " = " in line))
@@ -258,7 +308,7 @@ def coverage():
         old = pd.concat([old, pd.read_csv(db, low_memory=False)], ignore_index=True)
     old["SHEAR"] = old["Q_PRIME_LOC"] * (old["RMIN_LOC"] / old["Q_LOC"]) ** 2
     rows = []
-    for key, (lo, hi) in BOX.items():
+    for key, (lo, hi) in WIDE.items():
         if key in ("ZS_3", "RLNS_3") or key not in old:
             continue
         v = old[key].fillna(0.0) if key in ("ZETA_LOC", "S_ZETA_LOC", "VPAR_1", "VPAR_SHEAR_1") else old[key]
@@ -266,38 +316,47 @@ def coverage():
         outside = int((~inside).sum())
         rows.append({"input": key, "box": f"{lo:g} to {hi:g}", "runs so far": f"{v.min():.4g} to {v.max():.4g}", "outside": outside})
     table = pd.DataFrame(rows)
-    print(f"coverage: {len(old)} earlier inputs (38 DIII-D radii, 43 SAT3 CGYRO cases, database/) against BOX")
+    print(f"coverage: {len(old)} earlier inputs (38 DIII-D radii, 43 SAT3 CGYRO cases, database/) against WIDE")
     print(table.to_string(index=False))
     return int(table["outside"].sum())
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--chunks", type=int, default=N_RUNS // CHUNK, help=f"chunks to make, from chunk 0 (default {N_RUNS // CHUNK})")
-    ap.add_argument("--first-chunk", type=int, default=0, help="number of the first chunk (default 0; 100 for a second 1M)")
-    ap.add_argument("--coverage", action="store_true", help="also check every earlier input against BOX (needs data/)")
+    ap.add_argument("--chunks", type=int,
+                    help=f"chunks to make (default {N_RUNS // CHUNK}, or {GAP_CHUNKS} from --first-chunk {GAP_FIRST})")
+    ap.add_argument("--first-chunk", type=int, default=0,
+                    help=f"number of the first chunk (default 0; 100 for a second 1M; {GAP_FIRST} for the gap chunks)")
+    ap.add_argument("--coverage", action="store_true", help="also check every earlier input against WIDE (needs data/)")
+    ap.add_argument("--replan", action="store_true",
+                    help=f"rewrite a differing plan of chunk {WIDEN_FROM} or later if RESULTS has nothing for it yet")
     args = ap.parse_args()
 
     check_fixed()
     PLAN.mkdir(parents=True, exist_ok=True)
-    written = kept = redrawn = 0
+    written = kept = replanned = redrawn = 0
     parts = []
     first = args.first_chunk
+    if args.chunks is None:
+        args.chunks = GAP_CHUNKS if first == GAP_FIRST else N_RUNS // CHUNK
     if not 0 <= first <= 1000 - args.chunks:
         raise SystemExit("chunks are numbered 0 - 999")
     for k in range(first, first + args.chunks):
         t, r = draw_chunk(k)
-        check_chunk(t)
+        check_chunk(t, box_of(k), is_gap(k))
         redrawn += r
         path = PLAN / f"chunk_{k:03d}.csv"
         if path.is_file():
-            if not same_plan(pd.read_csv(path), t):
-                raise SystemExit(f"{path} exists and differs from the design; not overwriting it")
-            kept += 1
+            if same_plan(pd.read_csv(path), t):
+                kept += 1
+            elif args.replan and k >= WIDEN_FROM and not started(k):
+                write_plan(path, t)
+                replanned += 1
+            else:
+                raise SystemExit(f"{path} exists and differs from the design; not overwriting it"
+                                 + (" (it has results)" if args.replan and k >= WIDEN_FROM else ""))
         else:
-            tmp = path.with_name(path.name + ".tmp")
-            t.to_csv(tmp, index=False)
-            tmp.replace(path)
+            write_plan(path, t)
             written += 1
         parts.append(t[["NS", "NBASIS_MAX", "NBASIS_MIN", "SAT_RULE", "USE_BPAR"]])
         if (k + 1 - first) % 10 == 0 or k + 1 == first + args.chunks:
@@ -306,7 +365,7 @@ def main():
     s = pd.concat(parts, ignore_index=True)
     nbasis = s.NBASIS_MAX.astype(str) + " / " + s.NBASIS_MIN.astype(str)
     cost = ((s.NBASIS_MAX / 12.0) ** 3).mean()
-    print(f"{len(s)} runs in {args.chunks} chunks ({written} written, {kept} already there) in {PLAN.relative_to(REPO)}; "
+    print(f"{len(s)} runs in {args.chunks} chunks ({written} written, {replanned} replanned, {kept} already there) in {PLAN.relative_to(REPO)}; "
           f"{redrawn} geometries redrawn for non-nested flux surfaces")
     print("NS 3:", f"{(s.NS == 3).mean():.1%}", "| NBASIS:", pd.Series(nbasis).value_counts(normalize=True).round(3).to_dict(),
           "| SAT_RULE 3:", f"{(s.SAT_RULE == 3).mean():.1%}", "| USE_BPAR T:", f"{(s.USE_BPAR == 'T').mean():.1%}")
