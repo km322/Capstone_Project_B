@@ -224,7 +224,8 @@ def load_chunk(out, k):
         keep = [c for c in INPUTS + NEW_INPUTS + NEW_OUTPUTS + ["Q_e", "Q_i", "Gamma_e"] if c in table]
         rows = {r["case"]: {c: r[c] for c in keep if pd.notna(r[c])} for r in table.to_dict("records")}
         with np.load(out / f"chunk_{k:03d}_spectra.npz") as z:
-            spectra = {c: {name: z[name][i] for name in ["ky", "gamma", "freq", "flux"]} for i, c in enumerate(z["case"])}
+            arrays = {name: z[name] for name in ["case", "ky", "gamma", "freq", "flux"]}
+        spectra = {c: {name: arrays[name][i] for name in ["ky", "gamma", "freq", "flux"]} for i, c in enumerate(arrays["case"])}
         if set(rows) != set(spectra):
             raise SystemExit(f"chunk {k:03d}: results and spectra list different runs")
     if (out / f"chunk_{k:03d}_failed.csv").is_file():
