@@ -1,5 +1,5 @@
 \documentclass[10pt]{article}
-\usepackage[landscape,letterpaper,margin=0.35in]{geometry}
+\usepackage[landscape,letterpaper,hmargin=0.35in,vmargin=0.3in]{geometry}
 \usepackage{array,booktabs,xcolor,colortbl}
 \usepackage[scaled]{helvet}
 \renewcommand{\familydefault}{\sfdefault}
@@ -14,7 +14,7 @@
 \begin{document}
 {\Large\textbf{Quarter 2 schedule: Group B (Ketan Mittal, Jaden Goelkel, Jay Manjrekar)}}\\[2pt]
 Each cell is due at the end of that week (about 11 hours per person per week).\\[2pt]
-\textbf{Split.} Ketan: TGLF campaign, VAE ensemble, the tool's \texttt{train}. Jaden: MLP, evaluation harness, the tool's \texttt{predict} and \texttt{evaluate}. Jay: TGLF-NN, TGLF vs.\ CGYRO benchmark, physics checks, the tool's \texttt{correct}. Together: TGLF-WINN. Every Friday we score all models on the same held-out data and decide what to try next.\\[4pt]
+\textbf{Split.} Ketan: TGLF campaign and validation / test runs, VAE ensemble, the tool's \texttt{train}. Jaden: MLP, evaluation harness, the tool's \texttt{predict} and \texttt{evaluate}. Jay: TGLF-NN, TGLF vs.\ CGYRO benchmark, physics checks, the tool's \texttt{correct}. Together: TGLF-WINN. Every Friday we score all models against a bar set from the previous week's results (page 2).\\[4pt]
 
 \footnotesize
 \textbf{Main goal (Weeks 1--7): a general TGLF surrogate as accurate as TGLF}\\[2pt]
@@ -26,65 +26,70 @@ Break\newline {\color{darkgray} to Jan 3} &
 Run the remaining TGLF chunks; track progress and failed runs &
 Help run remaining chunks on own machine &
 Help run remaining chunks on own machine &
-All $10^{6}$ runs finished (about 200,000 done now) \\ \addlinespace[3pt]
+All $10^{6}$ runs finished (about 200,000 done now) \\ \addlinespace[2pt]
 \phaserow{Phase 1: TGLF surrogate}
 Week 1\newline {\color{darkgray} Jan 4--8} &
-Check the campaign (failed runs, input coverage) and collect it into one table; fix the train / validation / test split with two discharges held out; train the VAE ensemble on a 100k subsample &
+Check the campaign (failed runs, input coverage) and collect it into one table; start 500,000 new TGLF runs (250,000 validation, then 250,000 test); two discharges held out; train the VAE ensemble on 100k runs &
 Build the evaluation harness: $R^2$, error-bar coverage, time per case vs.\ TGLF, each inside the training ranges and on held-out discharges; one training interface for all four models; train the MLP on 100k runs &
 Implement TGLF-NN (Meneghini et al.\ 2017) and train it on a 100k subsample &
-Read the TGLF-WINN paper together and split its parts; first version runs; Friday check of first scores \\ \addlinespace[3pt]
+Read the TGLF-WINN paper together and split its parts; first version runs; Friday check of first scores \\ \addlinespace[2pt]
 Week 2\newline {\color{darkgray} Jan 11--15} &
-Train the 10-member ensemble on all runs; calibrate its 90\% error bars &
+Train the 10-member ensemble on all runs; calibrate its 90\% error bars; validation runs done &
 Tune the MLP's size on all runs; score it in the harness &
 Train TGLF-NN on all runs; list every assumption not stated in the paper &
-Train TGLF-WINN on all runs and check it against its paper; score all four models; drop any model far behind \\ \addlinespace[3pt]
+Train TGLF-WINN on all runs and check it against its paper; score all four models; drop any model far behind \\ \addlinespace[2pt]
 \phaserow{Phase 2: CGYRO correction}
 Week 3\newline {\color{darkgray} Jan 18--22} &
-Fit the CGYRO correction to the VAE ensemble (a few parameters per flux) &
-Set up the leave-cases-out CGYRO folds (whole scan points held out); fit the MLP's correction &
-Benchmark: score TGLF-SAT2 and SAT3 against CGYRO (MARE with bootstrap intervals); fit TGLF-NN's correction &
-Agree on one correction design for all models; fit TGLF-WINN's correction \\ \addlinespace[3pt]
+Finish the 250,000 test runs; fit the CGYRO correction to the VAE ensemble (a few parameters per flux) &
+Split the 654 CGYRO runs: 500 to fit, 154 to test (whole scan points held out); cross-validation folds on the 500; fit the MLP's correction &
+Benchmark: score TGLF-SAT2 and SAT3 against the 154 CGYRO test runs (MARE with bootstrap intervals); fit TGLF-NN's correction &
+Score all models on the 250,000 test runs; agree on one correction design for all models; fit TGLF-WINN's correction \\ \addlinespace[2pt]
 Week 4\newline {\color{darkgray} Jan 25--29} &
 Recheck the ensemble's error bars after the correction; start report: data and campaign &
 Comparison table and parity plots: all models vs.\ TGLF-SAT2 and SAT3 against CGYRO; speed benchmark; start report: evaluation &
 Physics-trend checks for all models (temperature-gradient scaling, isotope order); start report: introduction &
-\textbf{Pick the final model:} test the hypothesis ($R^2 \ge 0.99$ vs.\ TGLF; MARE within 5 points of TGLF-SAT2's; at least $10^{5}\times$ faster) \\ \addlinespace[3pt]
-\phaserow{Finish: improve, release and present the final model}
+\textbf{Pick the final model} on validation, then test it ($R^2 \ge 0.99$; CGYRO MARE within 5 points of TGLF-SAT2's; $\ge 10^{5}\times$ faster) \\ \addlinespace[2pt]
+\phaserow{Finish the model}
 Week 5\newline {\color{darkgray} Feb 1--5} &
 Improve the final model with cross-validation (ensemble size, latent size, learning rate) and small architecture changes &
 Rescore each change in the harness; keep it only if it helps on held-out data; tool: \texttt{predict} with error bars and out-of-range warnings &
 Recheck physics trends on the improved model; write report: prior work &
-Friday check: does the improvement hold on held-out discharges? \\ \addlinespace[3pt]
+Friday check: does the improvement hold on held-out discharges? \\ \addlinespace[2pt]
 Week 6\newline {\color{darkgray} Feb 8--12} &
 Recheck error bars after the changes; write report: methods; tool: \texttt{train} for all four models &
 Final tables and figures (model table, CGYRO parity, speed--accuracy plot); tool: \texttt{evaluate} &
-Write report: TGLF-NN and physics trends; draft the poster; tool: \texttt{correct} &
-Write report: results; mentor review of the draft; submit the report and code checkpoints (Feb 15) \\ \addlinespace[3pt]
+Write report: TGLF-NN and physics trends; tool: \texttt{correct} &
+Submit the report and code checkpoints (Feb 15) with the sections written so far \\ \addlinespace[2pt]
 Week 7\newline {\color{darkgray} Feb 15--19} &
-Freeze the final model; save its weights in the repository; contributions statement &
+Freeze the final model; save its weights in the repository; start writing the full report &
 Rerun the full pipeline (\texttt{run.py all}) from a clean environment; README with install and retraining steps &
-\textbf{Finish the poster} for the Feb 22 checkpoint; check every number in the report against the repository &
-\textbf{Report, poster and poster talk finished}; mentors try the tool on their own inputs; pick the extra \\
+Poster draft (layout, figures) for the Feb 22 checkpoint &
+\textbf{Start the full report and poster}; mentors try the tool on their own inputs; pick the extra \\
 \bottomrule
 \end{tabular}
 
 \vspace{6pt}
-\textbf{After the main goal: optional stretch goal (Weeks 8--9); submission and showcase (Week 10); paper (Week 11+, Spring quarter)}\\[2pt]
+\textbf{Weeks 8--9: report and poster on fixed dates, with the optional stretch goal alongside. Week 10: submission and showcase. Week 11+: paper (Spring quarter)}\\[2pt]
 Stretch goal: better accuracy than TGLF, a corrected model that beats TGLF against CGYRO. Extras, one picked at the Week 7 checkpoint from our results: outlier-resilient training; a saturation rule for TGLF fitted to CGYRO, if enough data arrives; choosing new CGYRO cases for our mentors; $R^2 = 0.999$ against TGLF. The stretch goal and extras are not required.\\[2pt]
 \begin{tabular}{P{0.6in}P{2.3in}P{2.3in}P{2.3in}P{2.2in}}
 \toprule
 \textbf{Week} & \textbf{Ketan Mittal} & \textbf{Jaden Goelkel} & \textbf{Jay Manjrekar} & \textbf{Whole group}\\
 \midrule
 Week 8\newline {\color{darkgray} Feb 22--26} &
-Build the extra's data (outlier flags, candidate CGYRO inputs or new TGLF runs) &
-Fix issues the mentors found in the tool; retrain with the extra through \texttt{train} &
-Fit the saturation rule (if enough CGYRO data), or check the candidate CGYRO cases &
-Friday check of the extra's first results \\ \addlinespace[3pt]
+Report draft: data, campaign and methods &
+Report draft: evaluation and results; fix issues the mentors found in the tool &
+Revise the poster from the checkpoint; report draft: introduction and prior work &
+\textbf{Drafts of the report and poster} to the mentors \\ \addlinespace[2pt]
 Week 9\newline {\color{darkgray} Mar 1--5} &
-Coverage table for the changed model, for the report &
-Score the changed model against the frozen model; if better, release it in the tool &
-Add any stretch result to the report and poster &
-Presentation checkpoint (required); stretch test: does the corrected model beat TGLF against CGYRO? Keep a change only if it helps \\
+Revise from the mentors' comments; contributions statement &
+Check every number in the report against the repository &
+Final poster and poster talk &
+\textbf{Final report and poster ready}; presentation checkpoint (required) \\ \addlinespace[2pt]
+\rowcolor{phase}Stretch\newline {\color{darkgray} Weeks 8--9, optional} &
+Build the extra's data (outlier flags, CGYRO candidates or new TGLF runs) &
+Retrain with the extra through \texttt{train}; release it only if it beats the frozen model &
+Fit the saturation rule (if enough CGYRO data), or check the candidate CGYRO cases &
+Friday checks of the extra; its result goes in the final report only if finished by Week 9 \\
 \midrule
 Week 10\newline {\color{darkgray} Mar 8--13} &
 Tag the repository release &
@@ -92,11 +97,44 @@ Submit the final report, poster and code (Mar 8) &
 Print the poster &
 Present the poster at the capstone showcase (Mar 13) \\
 \midrule
-Week 11+\newline {\color{darkgray} Spring quarter} &
+Week 11+\newline {\color{darkgray} Spring} &
 Paper: data and methods &
 Paper: results and figures &
 Paper: introduction and prior work &
 Pick the venue with the mentors; submit if they approve \\
+\bottomrule
+\end{tabular}
+
+\newpage
+{\Large\textbf{Risk assessment and mitigation: what we do if things do not go as planned}}\\[2pt]
+Every Friday each model is scored in the shared harness. Apart from the Week 4 targets of our hypothesis, we do not fix weekly numbers in advance: each week's bar comes from the previous week's results and outputs (scores, error bars, physics trends), and a model falls short when its validation scores stop improving or trail the other models. A model that falls short starts the steps below at that same check, so a problem costs a week, not the quarter. Slipping the schedule and dropping the stretch goal are last resorts.\\[4pt]
+
+\footnotesize
+\textbf{What we try when a model falls short, in order}\\[2pt]
+\begin{tabular}{P{1.4in}P{8.6in}}
+\toprule
+\textbf{Step 1: check the data} & Look at the worst-fit runs, failed or out-of-range TGLF runs, units and leaks between the splits before changing the model. \\ \addlinespace[2pt]
+\textbf{Step 2: change the model} & First a learning curve (100k, 300k, all runs): if the error still falls with more runs, add TGLF runs where the error is largest; if not, try a larger or residual network, a robust loss, or separate networks per flux. Keep a change only if the harness says it helps. \\ \addlinespace[2pt]
+\textbf{Step 3: switch models} & After falling short two weeks in a row, stop the model; its owner joins the best model or starts a different one. \\ \addlinespace[2pt]
+\textbf{Step 4: replicate and improve a paper} & If no model is on track by Week 4, take whichever of our TGLF-NN and TGLF-WINN rebuilds comes closest to its paper and improve on it: what helped in Step 2, an ensemble for error bars, and the CGYRO correction. If neither matches its paper, try the design of QLKNN (van de Plassche et al.\ 2020), built for QuaLiKiz, on our TGLF runs. \\
+\bottomrule
+\end{tabular}
+
+\vspace{6pt}
+\textbf{Other risks}\\[2pt]
+\begin{tabular}{P{2.6in}P{2.4in}P{4.9in}}
+\toprule
+\textbf{Risk} & \textbf{Early sign} & \textbf{Mitigation}\\
+\midrule
+TGLF campaign not finished by Week 1 (a crash or power cut on the Mac mini) & Daily run count in December below the pace to finish by Jan 3 & Week 1 needs only 100k runs: train on the finished chunks and add the rest as they arrive; Jaden and Jay run chunks on their machines; the runner resumes after a crash \\ \addlinespace[2pt]
+500,000 validation and test runs late & Validation runs not done at the end of Week 2 & Run chunks on all three machines; score on the finished test chunks, each an unbiased sample; never mix validation, test and training chunks \\ \addlinespace[2pt]
+Details missing from the TGLF-NN or TGLF-WINN papers & A reimplementation far below its paper at Week 2 & Use the closest documented setup and list every assumption; ask our mentors; if still stuck, Step 4 with the better-documented paper \\ \addlinespace[2pt]
+Error bars too narrow off the training data, as on our second discharge in Quarter 1 (42--64\% coverage) & Coverage outside 85--95\% on held-out discharges & Calibrate on one held-out discharge and check coverage on the other, since bars calibrated on validation runs failed off the training data in Quarter 1; the tool warns on inputs outside the training ranges \\ \addlinespace[2pt]
+CGYRO data issues from our check of the 654 runs: 32 not saturated, all electromagnetic (237 also with $\delta B_\parallel$), ion-scale only & TGLF-SAT2's MARE on the 154 far from its Quarter 1 values, or driven by a few runs & Average each run over its saturated time windows and report test MARE with and without the 32; run TGLF with $A_\parallel$ for all (as in our campaign) and $\delta B_\parallel$ for the 237; also compare TGLF summed only over CGYRO's wavenumbers; for $\Gamma_e$, near zero in 10\% of runs, also report the median relative error \\ \addlinespace[2pt]
+The CGYRO correction does not help & Cross-validated MARE on the 500 no lower than without it & Keep the simplest form (a scale and offset per flux) or none; report it as a negative result; the general surrogate stays the main result \\ \addlinespace[2pt]
+GPUs late or slow & All-run training not possible by Week 2 & Train on subsamples on Jaden's and Jay's machines while the Mac mini keeps generating runs; smallest models first; all runs once GPUs are free \\ \addlinespace[2pt]
+Ensemble below $10^{5}\times$ TGLF's speed, as in Quarter 1 & Harness timing at Week 2 & Fewer members, or run the members as one batched network; report the speed--accuracy trade-off \\ \addlinespace[2pt]
+A teammate is out for a week & A missed Friday check & One training interface and harness let anyone run any model; stopped models free their owners to cover \\
 \bottomrule
 \end{tabular}
 \end{document}
