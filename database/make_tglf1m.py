@@ -4,7 +4,7 @@ Make the inputs of the 1M TGLF campaign: 1,000,000 TGLF runs for a general TGLF 
 
     python database/make_tglf1m.py               # write and check all 100 plan chunks
     python database/make_tglf1m.py --chunks 1    # only chunk 0 (10,000 runs)
-    python database/make_tglf1m.py --first-chunk 100    # a second, new 1M: chunks 100 - 199 (cases c1000001 on)
+    python database/make_tglf1m.py --first-chunk 100    # the held-out chunks: validation 100 - 124, test 125 - 149 (cases c1000001 on)
     python database/make_tglf1m.py --coverage    # also check that every input we have run before lies inside WIDE
     python database/make_tglf1m.py --replan      # rewrite the plans of chunks WIDEN_FROM on that have no results yet
     python database/make_tglf1m.py --first-chunk 200    # the gap chunks 200 - 219 (cases c2000001 on), only in WIDE - BOX
@@ -18,7 +18,8 @@ CGYRO runs we were given (data/ns2.jsonl: the shaped F90h and Z90h scans, the co
 earlier chunks keep BOX, so their plans and results stay as they are. The GAP_CHUNKS chunks from GAP_FIRST fill the part
 of WIDE that BOX leaves out (S_KAPPA_LOC above 0.6, S_DELTA_LOC above 1 or XNUE above 3), which the BOX chunks never
 reached, so the whole of WIDE ends up covered about evenly: each is a Latin hypercube over WIDE with only its runs in
-that part kept.
+that part kept. The held-out chunks (VAL_CHUNKS from VAL_FIRST for validation, then TEST_CHUNKS from TEST_FIRST for
+test) are new Latin hypercubes over all of WIDE, never to be used for training; split_of(k) names a chunk's split.
 
     plasma and geometry  BOX or WIDE: uniform, or log-uniform for the inputs in LOG; SHEAR sets Q_PRIME_LOC = s (q / r)^2
     species              NS = 2 (electrons, main ion) or 3 (plus a light impurity, ZS_3 = MASS_3 = Z from 4 to 10);
@@ -65,6 +66,10 @@ WIDEN_FROM = 42
 WIDE = {**BOX, "S_KAPPA_LOC": (-0.1, 0.75), "S_DELTA_LOC": (-1.0, 1.3), "XNUE": (1e-3, 10.0)}
 GAP_FIRST = 200
 GAP_CHUNKS = 20
+VAL_FIRST = 100
+VAL_CHUNKS = 25
+TEST_FIRST = 125
+TEST_CHUNKS = 25
 LOG = {"Q_LOC", "TAUS_2", "XNUE", "BETAE"}
 GEOMETRY = ["KAPPA_LOC", "S_KAPPA_LOC", "DELTA_LOC", "S_DELTA_LOC", "ZETA_LOC", "S_ZETA_LOC", "DRMAJDX_LOC"]
 P_NS3 = 0.5
@@ -101,6 +106,15 @@ def box_of(k):
 
 def is_gap(k):
     return GAP_FIRST <= k < GAP_FIRST + GAP_CHUNKS
+
+
+def split_of(k):
+    """The split chunk k belongs to: validation, test, or train (the 1M and the gap chunks)."""
+    if VAL_FIRST <= k < VAL_FIRST + VAL_CHUNKS:
+        return "validation"
+    if TEST_FIRST <= k < TEST_FIRST + TEST_CHUNKS:
+        return "test"
+    return "train"
 
 
 def in_gap(t):
@@ -324,9 +338,10 @@ def coverage():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--chunks", type=int,
-                    help=f"chunks to make (default {N_RUNS // CHUNK}, or {GAP_CHUNKS} from --first-chunk {GAP_FIRST})")
+                    help=f"chunks to make (default {N_RUNS // CHUNK}, {GAP_CHUNKS} from --first-chunk {GAP_FIRST}, "
+                         f"{VAL_CHUNKS + TEST_CHUNKS} from --first-chunk {VAL_FIRST})")
     ap.add_argument("--first-chunk", type=int, default=0,
-                    help=f"number of the first chunk (default 0; 100 for a second 1M; {GAP_FIRST} for the gap chunks)")
+                    help=f"number of the first chunk (default 0; {VAL_FIRST} for validation and test; {GAP_FIRST} for the gap chunks)")
     ap.add_argument("--coverage", action="store_true", help="also check every earlier input against WIDE (needs data/)")
     ap.add_argument("--replan", action="store_true",
                     help=f"rewrite a differing plan of chunk {WIDEN_FROM} or later if RESULTS has nothing for it yet")
@@ -338,7 +353,7 @@ def main():
     parts = []
     first = args.first_chunk
     if args.chunks is None:
-        args.chunks = GAP_CHUNKS if first == GAP_FIRST else N_RUNS // CHUNK
+        args.chunks = {GAP_FIRST: GAP_CHUNKS, VAL_FIRST: VAL_CHUNKS + TEST_CHUNKS}.get(first, N_RUNS // CHUNK)
     if not 0 <= first <= 1000 - args.chunks:
         raise SystemExit("chunks are numbered 0 - 999")
     for k in range(first, first + args.chunks):

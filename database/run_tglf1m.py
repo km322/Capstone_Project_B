@@ -2,10 +2,10 @@
 """
 Run TGLF on the 1M campaign made by make_tglf1m.py, crash-safe, keeping no case folders.
 
-    python database/run_tglf1m.py                     # plan chunks 0 - 99, then the gap chunks 200 - 219 (usually by run_tglf1m.sh)
+    python database/run_tglf1m.py                     # chunks 0 - 99, gap 200 - 219, validation 100 - 124, test 125 - 149 (usually by run_tglf1m.sh)
     python database/run_tglf1m.py --max-runs 400      # a pilot: stop after 400 TGLF runs
     python database/run_tglf1m.py -nproc 4            # fewer at once (at most 80 percent of the cores)
-    python database/run_tglf1m.py --first-chunk 100   # a second, new 1M: plan chunks 100 - 199 only
+    python database/run_tglf1m.py --first-chunk 100   # only the held-out chunks: validation 100 - 124, then test 125 - 149
     python database/run_tglf1m.py --first-chunk 200   # the gap runs: plan chunks 200 - 219
     python database/run_tglf1m.py --status            # runs done, failures and run time by setting, time left
     python database/run_tglf1m.py --export all.csv    # one CSV: database/group_b_tglf_database.csv plus every run here
@@ -14,7 +14,7 @@ Each run gets a scratch folder outside the results (input.tglf from the plan row
 deleted. A run counts only if TGLF's own record of its inputs (input.tglf.gen) matches the plan and out.tglf.gbflux is
 complete. Results of plan chunk k go to <out>/chunk_kkk.csv (one row per run: the shared database's columns, then the
 new inputs, the other fluxes and the run time) and <out>/chunk_kkk_spectra.npz (per-ky growth rates, frequencies and
-fluxes), rewritten through a temporary file every SAVE_EVERY runs or SAVE_SECONDS, so a crash loses at most that. Runs
+fluxes; its set column is tglf1m for training, tglf1m_validation or tglf1m_test for the held-out chunks), rewritten through a temporary file every SAVE_EVERY runs or SAVE_SECONDS, so a crash loses at most that. Runs
 that fail ATTEMPTS times go to <out>/chunk_kkk_failed.csv and are skipped on later runs unless --retry-failed.
 """
 import argparse
@@ -32,7 +32,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from make_tglf1m import CHUNK, N_RUNS, PLAN, REPO, SEED, VARIED, input_text, is_gap
+from make_tglf1m import CHUNK, GAP_FIRST, N_RUNS, PLAN, REPO, SEED, TEST_CHUNKS, TEST_FIRST, VAL_CHUNKS, VAL_FIRST, \
+    VARIED, input_text, is_gap, split_of
 
 OUT = REPO / "database" / "tglf1m" / "results"
 DATABASE = REPO / "database" / "group_b_tglf_database.csv"
@@ -186,7 +187,9 @@ def finish_rows(rows, k):
     table.index.name = "case"
     table = table.reset_index()
     table["case_id"] = "tglf1m_seed" + str(SEED) + "_" + table["case"]
-    table["contributor"], table["seed"], table["set"] = "Ketan", SEED, "tglf1m"
+    split = split_of(k)
+    table["contributor"], table["seed"] = "Ketan", SEED
+    table["set"] = "tglf1m" if split == "train" else f"tglf1m_{split}"
     table["source_file"] = f"database/tglf1m/results/chunk_{k:03d}.csv"
     table["r_over_a"] = table["RMIN_LOC"]
     table["varied_inputs_source"] = table["fixed_inputs_source"] = "case inputs"
@@ -285,6 +288,9 @@ def status(out, nproc):
     done = pd.concat(done, ignore_index=True) if done else pd.DataFrame()
     failed = pd.concat(failed, ignore_index=True) if failed else pd.DataFrame(columns=["case", "message"])
     print(f"{len(done)} runs done, {len(failed)} failed, of {N_RUNS} in the plan (results in {out})")
+    if not done.empty:
+        split = done["case"].str[1:].astype(int).sub(1).floordiv(CHUNK).map(split_of)
+        print("  done by split: " + ", ".join(f"{k}: {v}" for k, v in split.value_counts().items()))
     if done.empty:
         return
     plans = pd.concat([pd.read_csv(p, low_memory=False) for p in sorted(PLAN.glob("chunk_*.csv"))], ignore_index=True)
@@ -324,7 +330,8 @@ def main():
     ap.add_argument("--max-runs", type=int, default=N_RUNS, help="stop after this many TGLF runs, finished or failed (a pilot)")
     ap.add_argument("--timeout", type=int, default=1800, help="seconds before one TGLF run is stopped (default 1800)")
     ap.add_argument("--first-chunk", type=int, default=0,
-                    help=f"run plan chunks from this one on, {N_RUNS // CHUNK} of them (default 0; 100 for a second 1M)")
+                    help=f"default 0: training, gap, validation, then test chunks; {VAL_FIRST}: validation and test only; "
+                         f"{GAP_FIRST}: gap only; any other: {N_RUNS // CHUNK} chunks from it on")
     ap.add_argument("--retry-failed", action="store_true", help="run the runs that failed before again")
     ap.add_argument("--status", action="store_true", help="print progress, failures and run times, and exit")
     ap.add_argument("--export", type=Path, help="write everything as one CSV to this path, and exit")
@@ -337,9 +344,16 @@ def main():
         return export(out, args.export.expanduser())
 
     first = args.first_chunk
-    chunks = [p for p in sorted(PLAN.glob("chunk_[0-9][0-9][0-9].csv"))
-              if first <= int(p.stem.split("_")[1]) < first + N_RUNS // CHUNK
-              or (first == 0 and is_gap(int(p.stem.split("_")[1])))]
+    held_out = list(range(VAL_FIRST, VAL_FIRST + VAL_CHUNKS)) + list(range(TEST_FIRST, TEST_FIRST + TEST_CHUNKS))
+    if first == 0:
+        order = list(range(N_RUNS // CHUNK)) + [k for k in range(GAP_FIRST, 1000) if is_gap(k)] + held_out
+    elif first == VAL_FIRST:
+        order = held_out
+    elif first == GAP_FIRST:
+        order = [k for k in range(GAP_FIRST, 1000) if is_gap(k)]
+    else:
+        order = list(range(first, first + N_RUNS // CHUNK))
+    chunks = [PLAN / f"chunk_{k:03d}.csv" for k in order if (PLAN / f"chunk_{k:03d}.csv").is_file()]
     if not chunks:
         raise SystemExit(f"no plan chunks from {first} on in {PLAN}; run make_tglf1m.py --first-chunk {first} first")
     if shutil.which("tglf") is None:
